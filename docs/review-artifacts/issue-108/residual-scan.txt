@@ -1,0 +1,7 @@
+POSITIVE_RESIDUAL_COUNT 0
+FORBID_STYLE_HITS 17
+MISS MVP退出前 in docs/蜜獾原图-v3-开发路线图-v1.0.md
+OK BLOCKED_RESOURCE in docs/蜜獾原图V3-任务清单-v1.0.csv
+OK T-004N in docs/蜜獾原图V3-任务清单-v1.0.csv
+OK 账号级 in docs/v3_prd_v1_0.md
+OK agent-worklog.md in AGENTS.md

@@ -1,0 +1,17 @@
+=== git status ===
+## cursor/v3-baseline-align-9973...origin/main
+ M .github/workflows/ci.yml
+ M AGENTS.md
+ M checkpoint.md
+ M docs/v3_prd_v1_0.md
+ M docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md
+ M docs/蜜獾原图-v3-开发路线图-v1.0.md
+ M docs/蜜獾原图-v3-生产物料清单-v1.0.md
+ M docs/蜜獾原图V3-任务清单-v1.0.csv
+ M handoff.md
+?? agent-worklog.md
+?? docs/review-artifacts/
+=== git rev-parse HEAD ===
+aa13192ce02afc2931d951999201b69fd913dd6f
+=== git diff origin/main...HEAD --check ===
+diff_check_exit=0

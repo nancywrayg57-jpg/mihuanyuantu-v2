@@ -32,6 +32,15 @@ jobs:
               - 'anchor.md'
               - 'checkpoint.md'
               - 'handoff.md'
+              - 'agent-worklog.md'
+              - 'docs/v3_prd_v1_0.md'
+              - 'docs/蜜獾原图-v3-待裁决清单-v1.0.md'
+              - 'docs/蜜獾原图-v3-开发路线图-v1.0.md'
+              - 'docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md'
+              - 'docs/蜜獾原图-v3-项目架构图-v1.0.md'
+              - 'docs/蜜獾原图-v3-技术栈选型-v1.0.md'
+              - 'docs/蜜獾原图-v3-生产物料清单-v1.0.md'
+              - 'docs/蜜獾原图V3-任务清单-v1.0.csv'
               - 'docs/mihuanyuantu-v2/**'
               - '.github/workflows/**'
               - 'scripts/ci/**'
@@ -126,10 +135,24 @@ jobs:
       - name: Required gate files exist
         run: |
           set -euo pipefail
+          # v2 compatibility gates (retained)
           test -f AGENTS.md
           test -f docs/mihuanyuantu-v2/DEV_INSTRUCTIONS.md
           test -f docs/mihuanyuantu-v2/progress.yaml
           test -f docs/mihuanyuantu-v2/wiki.md
+          # V3 core docs + status surfaces + worklog (Issue #108)
+          test -f anchor.md
+          test -f checkpoint.md
+          test -f handoff.md
+          test -f agent-worklog.md
+          test -f docs/v3_prd_v1_0.md
+          test -f docs/蜜獾原图-v3-待裁决清单-v1.0.md
+          test -f docs/蜜獾原图-v3-开发路线图-v1.0.md
+          test -f docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md
+          test -f docs/蜜獾原图-v3-项目架构图-v1.0.md
+          test -f docs/蜜獾原图-v3-技术栈选型-v1.0.md
+          test -f docs/蜜獾原图-v3-生产物料清单-v1.0.md
+          test -f docs/蜜獾原图V3-任务清单-v1.0.csv
 
   ci_gate:
     name: CI gate

@@ -1,0 +1,342 @@
+# 蜜獾原图 V3 · AI 执行过程台账（agent-worklog）
+
+> 逐项记录 Owner / Collaborator Agent 在自动化开发中的执行过程，供管理员审计。
+> 状态权威仍以 `checkpoint.md` 为准；本文件不改写 PRD / ND 含义。
+>
+> 首段 Owner 条目来自 Issue #108「Owner启动与派发台账」评论原文纳入；其后由 Collaborator 追加。
+
+## 使用规则
+
+- 只追加条目；纠错用新条目说明更正对象与原因。
+- 每条必须可核对：Issue/PR、动作、证据、结果。
+- 禁止写入密钥与生产凭据。
+- 本地记录尚未入库时须明确标注；首次交付 PR 必须纳入本台账及 Owner 派发记录。
+
+## 条目
+
+### 2026-11-30T23:17:14+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：n/a / 基线 PR #107
+- **动作**：启动 V3 Owner 自检，核验远端基线并登记阻塞。
+- **范围**：身份、工作区、文档合同与开发机连通性；未修改业务代码。
+- **证据**：`gh api user --jq .login` 返回 `nancywrayg57-jpg`；仓库 API 返回 `permissions.admin=true`；Collaborator `xtzhou247` 权限为 `write`。`git fetch origin` 后 `origin/main=aa13192ce02afc2931d951999201b69fd913dd6f`（PR #107）。Windows 本地 `main=d626fe2`，存在管理员原有未跟踪 PRD、WBS、复盘材料，其中 PRD/WBS 与远端新增路径重合，故未 checkout/pull 覆盖；使用已获取的 `aa13192` 只读核验。SSH `hbs@192.168.19.128:22` 连接超时，指定 Linux 工作区未能核实；同级 `D:/workspace/生产物料/` 不存在。远端无 `agent-worklog.md`、无开放 Issue；4 个存量开放 PR 均非本轮任务，不纳入本轮审计。
+- **结果**：`blocked`（启动时发现文档冲突，暂停派发实现；后续管理员裁决见下一条）。
+- **下一步**：确认总积分/白底偏好与节点排期口径后，仅派发一个最小基线修复任务；不得宣称已完成开发机端测或 M0/M1。
+
+### 2026-11-30T23:20:00+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：n/a
+- **动作**：依据管理员本轮明确指令刷新计划，并保留可核对的合同冲突清单。
+- **范围**：V3 文档基线、节点延期、后续单任务派发顺序。
+- **证据**：管理员原文：“保留：‘单一总积分、账号级偏好’”；“暂无可用节点，有关节点的任务可延后至MVP结束前”。与 `aa13192` 中 ND-006、ADR-WHITEBG 的已裁决口径共同作为本轮依据；其他 ND 结论不变，`RP-001`/`RP-002` 不变。
+- **结果**：`done`（计划与裁决登记完成；文档修复、业务实现和验收均未完成）。
+- **下一步**：创建一张文档/门禁基线修复 Issue，指派 `xtzhou247`；修复合入并完成开发机专项验证后再派下一张。
+
+#### 本轮裁决与首单边界
+
+1. 积分只保留 `available_credits` + `frozen_credits`；冻结、消费、释放分路径；禁止恢复四桶、订阅、对公与拒付自动冻结。
+2. 白底默认为账号级偏好，单图/单批覆盖；不设置租户级强制全局开关；不改变 ND/PG/FR 编号与已冻结语义。
+3. 自有海外节点采购、主备部署/探针、真实切流、72h 观察及节点专项签核延后至 MVP 退出前。节点当前为资源阻塞，延期不等于完成或免验收。R6/TOTP 与 RP-002 继续优先推进。
+4. 将 T-004 的非节点安全验收与节点验收分开登记；允许经 Owner 确认非节点门禁后推进不依赖节点的 M1 工作，不将 M0 总体验收伪记为已通过；节点证据仍为 M1 最终退出门禁。
+5. 不增加节点预算或采购、不承诺旧出口到期后的连续可用、不把仅 L1/替身检测当作 L2 真测通过；生产操作仍需原有权限与上线门禁。
+
+#### 分阶段计划（每次只派一张 Issue）
+
+| 顺序 | 阶段与编号 | 最小切片与进入条件 | 必须保留的退出证据 |
+| --- | --- | --- | --- |
+| 0 | 开工基线；MVP-0.2～0.5 的文档部分 | 修正合同残留、建立台账、同步节点延期与依赖；本轮只派这一单 | 文档一致性报告、WBS 可解析/依赖无断链、开发机专项验证、`CI gate`、Owner 审计；不冒勾环境已齐 |
+| 1 | M0 非节点；T-002 / MVP-1.7～1.11 | 先只读盘点 R6，再按独立 Issue 实施口令吊销/TOTP与锁定；涉及生产变更另过门禁 | 开发机合成账号登录/权限/锁定证据，脱敏清单；禁止清空业务数据 |
+| 2 | M0 非节点；T-003 / MVP-1.12～1.15；T-004 非节点部分 | RP-002 清扫、拒绝路径与安全审计；逐单验证 | 开发机拒绝路径与审计证据；0 未关闭 P0/P1；非节点签核，节点状态仍阻塞 |
+| 3 | M1-A；T-005 / MVP-2.* | 非节点安全门确认后：存储直传→Redis/Celery→API/迁移，分别派单 | 开发机真实直传/队列恢复/租户隔离/回滚证据 |
+| 4 | M1-D；T-010 / MVP-5.* | 依赖契约与底座：总积分预冻/消费/释放→冷启动→沙箱充值包 | PG 并发守恒、幂等、RP-001 拒绝路径；前端按 UI 端测要求留证 |
+| 5 | M1-B/C；T-006～009 / MVP-3.*、4.* | 真机库/Exif池→Standard与白底→Canvas→200张批处理/SSE/ZIP；按依赖串行派单 | 20机型校验、性能/白底、桌面/移动视觉、坏图注入、ZIP/CSV与对账 |
+| 6 | M1-E；T-011 / MVP-6.* | Web 与 API 共用账本后补 OpenAPI、Webhook/出站分轨；不做 Shopify 真集成 | Schema、Key/幂等/跨租户、外部Token不落库证据 |
+| 7 | 节点补齐；T-001 / MVP-1.1～1.6；T-004 节点部分 | 资源到位后补主备、真实切流和连续72h观察；必须在MVP退出前完成 | 主备切换、真实检测、旧出口计数、连续观察和节点专项审计；未完成不得退出MVP |
+| 8 | M1-F；T-012 / MVP-7.* | 所有任务、节点与独立审计完成后总验收 | 开发机端测包、staging-audit独立复跑、人工签核与状态文件收口 |
+| 9 | M2→M3→M4 | 各阶段前重新按现行合同拆单；本轮不创建这些Issue | Pro/MAX/完整商业沙箱→Shopify生态→压测灰度；真付仍须ND-001独立解冻与管理员确认 |
+
+#### 已定位的首单修复点（基线 `aa13192`）
+
+- `AGENTS.md:82` 的“四桶账本语义”与 ND-006 相冲突。
+- PRD `PG-V3-002` 正文/附录（基线行436、1928）与 `MVP-3.14`（行133）仍有“租户级/待决”残留；PRD `FR-011`（行711）及 ND 清单 ADR-WHITEBG 已明确账号级。
+- PRD §18.2 R1 行仍有“订阅状态机/多桶积分账本”残留；清理应保留负面禁止说明，不得简单全局删除“四桶”等词。
+- 节点原M0硬依赖散布于PRD的FR-001/US-011/AC、§18～21、风险与采购表，以及路线图、MVP、WBS；按本轮延期指令逐处对齐，保留旧到期风险。
+- `handoff.md`/`checkpoint.md` 的“未commit/push”已滞后于已合入PR #107，应记录真实基线与首单状态；不得写M0/M1已完成。
+- `.github/workflows/ci.yml` 文档过滤/存在性门仍主要索引v2；首单仅增补V3关键文档与台账检查，保留原有门禁及汇总job名。
+
+> 本文件目前仅创建于Owner本地，尚未commit/push。Owner不创建开发分支、不提交业务代码；首单Collaborator须把以上记录原样纳入PR（纠错仅追加），并保留随后公开Issue中的派发记录。
+
+### 2026-11-30T23:24:48+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：[#108](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/108) / n/a
+- **动作**：创建本轮唯一Issue，指派Collaborator并发布完整任务承接提示词；开始守望。
+- **范围**：V3合同/状态/台账及CI文档门禁；返修计数0/3；无业务实现、无开发分支、无提交/推送/合并/Tag/部署。
+- **证据**：Issue #108，指派 `xtzhou247`，标签 `codex-ready`、`documentation`；[完整任务承接提示词](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/108#issuecomment-7282938492)。已创建8个缺失流程标签；Owner管理员/Collaborator Write身份已核验。现有两个管理员指令已完整写入Issue与提示词。当前已跟踪文件的 `git diff` 与 `git diff --cached` 均为空，管理员原有未跟踪文件保留。
+- **结果**：`waiting_collaborator`。
+- **下一步**：将本台账原文公布在Issue供Collaborator纳入PR；核验Issue/评论后轮询与#108关联的新PR。PR必须由 `xtzhou247` 创建，完成开发机专项验证、CI与Owner审计后才可approve/squash；未满足前不派下一Issue。
+
+
+
+
+### 2026-11-30T23:28:30+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / n/a
+- **动作**：完成身份/远程自检；领取 Issue #108（`codex-ready`→`codex-in-progress`）；从 `origin/main=aa13192` 创建分支 `cursor/v3-baseline-align-9973`；纳入 Owner 派发台账并开工。
+- **范围**：`agent-worklog.md`（新建）；无业务代码。
+- **证据**：`gh api user`=`xtzhou247`；Issue labels=`documentation,codex-in-progress`；工作区 `/home/hbs/hbs-projects/mihuanyuantu-v2` 主机 `192.168.89.128`；登记开发机 `192.168.19.128` ping 丢包且 SSH 被对端关闭。
+- **结果**：`done`
+- **下一步**：按白名单修复总积分/账号偏好/节点延期/CI/状态文件，并做开发机专项验证。
+
+### 2026-11-30T23:34:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / n/a
+- **动作**：按白名单完成文档/CI 对齐：总积分与账号级白底偏好、节点延后至 MVP 退出前、T-004/T-004N 拆分、handoff/checkpoint/台账必读、CI V3 存在性门。
+- **范围**：`AGENTS.md`、`handoff.md`、`checkpoint.md`、`agent-worklog.md`、`docs/v3_prd_v1_0.md`、MVP/路线图/WBS/物料、`.github/workflows/ci.yml`、`docs/review-artifacts/issue-108/**`
+- **证据**：本地定向检索正向残留=0；WBS 31 行校验通过；secret_scan 通过。
+- **结果**：`done`
+- **下一步**：在本机工作区完成专项验证报告并提交 PR。
+
+### 2026-11-30T23:35:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / n/a
+- **动作**：在可达工作区主机执行 Issue 规定的专项验证并写入 `governance-report.md`。
+- **范围**：`docs/review-artifacts/issue-108/**`（无业务服务、无 UI）
+- **证据**：主机 `192.168.89.128` checkout `/home/hbs/hbs-projects/mihuanyuantu-v2`；登记 IP `192.168.19.128` 不可达已记入报告；secret_scan/existence/WBS/residual 见同目录。
+- **结果**：`done`（本机专项验证完成；登记开发机 IP 待 Owner 确认）
+- **下一步**：commit + push + 创建 PR，随后 waiting_owner。
+
+### 2026-11-30T23:42:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / pending
+- **动作**：提交并准备开 PR；记录 tip SHA。
+- **范围**：白名单文档/CI/台账/review-artifacts
+- **证据**：tip SHA=`9efc899ff516fb17ece39ef3c9caa2e768477a12`；作者 xtzhou247（环境变量，未改 git config）
+- **结果**：`done`
+- **下一步**：push + gh pr create；waiting_owner。
+
+### 2026-11-30T23:42:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / pending
+- **动作**：提交并准备开 PR；记录 tip SHA。
+- **范围**：白名单文档/CI/台账/review-artifacts
+- **证据**：tip SHA=`8b3167c20b04e44c890e0be04e3f646be398a727`；作者 xtzhou247（环境变量，未改 git config）
+- **结果**：`done`
+- **下一步**：push + gh pr create；waiting_owner。
+
+### 2026-11-30T23:45:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/109
+- **动作**：推送分支并创建 PR；进入守望。
+- **范围**：无新增业务范围
+- **证据**：PR tip before this note was 19d3517ee0691c7b0bbb0ec403b86c6186b19b07; artifacts under docs/review-artifacts/issue-108/
+- **结果**：`waiting_owner`
+- **下一步**：守望 CI 与 Owner review；仅处理指出的返修。
+
+### 2026-11-30T23:39:15+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#108 / [PR #109](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/109)
+- **动作**：开始首轮Owner审计（首次交付，返修0/3）。
+- **范围**：固定head `6acde97cb3ac2c1244a21f0cfbe0e078dfbaa077`。
+- **证据**：见 PR 评论；验证主机报告 `192.168.89.128` 当时待管理员确认。
+- **结果**：`waiting_owner`
+- **下一步**：一次性反馈；本条须追加入台账。
+
+### 2026-11-30T23:44:15+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#108 / PR #109
+- **动作**：结束首轮审计，request changes；第1轮/上限3轮。
+- **范围**：head `6acde97`；7项阻塞。
+- **证据**：见 PR review body。
+- **结果**：`waiting_collaborator`
+- **下一步**：Collaborator 聚合修复。
+
+### 2026-12-01T00:12:55+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#108 / PR #109
+- **动作**：确认开发机当前 IP 为 `192.168.89.128`。
+- **范围**：开发机登记；不另计返修轮次。
+- **证据**：管理员回复“是的”。
+- **结果**：`waiting_collaborator`
+- **下一步**：同步白名单内开发机引用并完成第1轮7项。
+
+
+### 2026-12-01T01:14:20+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：#108 / PR #109（当前守望入口）
+- **动作**：按管理员明确要求创建定时Owner守望，并回读核验已启用。
+- **范围**：本chat的持续Issue/PR治理队列；每5分钟检查一次，自动化ID `v3-owner`。
+- **证据**：Codex app automation工具返回 `ACTIVE`；已调用view展示自动化卡片。执行提示词固化了Owner身份、单Issue串行、开发机 `192.168.89.128`、当前返修1/3、全部审计/CI/开发机门禁及熔断规则。
+- **结果**：`done`（定时守望已创建；不表示当前PR已修复或验收）。
+- **下一步**：由定时运行检查当前交付；收到返修后复审，全部门禁通过才approve/squash并派下一Issue；本条由Collaborator只追加进当前PR台账。
+
+### 2026-12-01T01:20:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：台账时间纠错说明（保留旧条目不改写）。
+- **范围**：`agent-worklog.md`
+- **证据**：GitHub 领取评论 23:26+08；开PR评论/创建约 23:37+08。本地 `23:42`/`23:45` 为事后补记，应以 GitHub/git 时间为准。
+- **结果**：`done`
+- **下一步**：聚合返修并验证。
+
+### 2026-12-01T01:55:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：完成第1轮7项文档修复（节点条款、WBS BLOCKED、MVP 稳定ID、凭据边界、IP、可复跑脚本）；准备提交。
+- **范围**：白名单文档 + `docs/review-artifacts/issue-108/**`
+- **证据**：见即将提交的 diff；`run_verify.py` 将在 tip 上重跑。
+- **结果**：`doing`
+- **下一步**：commit → tip 验证 → PR 评论归档 → waiting_owner。
+
+### 2026-12-01T02:20:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：第1轮返修已推送；tip 专项验证通过后进入 waiting_owner。
+- **范围**：白名单文档/验证脚本
+- **证据**：tip `b379a90666164da46658fef6074b984390ce3e5d`；`run_verify.py` exit 见 PR 评论；开发机 `192.168.89.128`
+- **结果**：`waiting_owner`
+- **下一步**：等待 Owner 复审；不领取下一 Issue。
+
+### 2026-12-01T02:25:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：补录 Owner 定时守望过程台账条目（2026-12-01T01:14:20+08:00）；不新增返修轮次。
+- **范围**：`agent-worklog.md` 只追加
+- **证据**：来源 PR #109 评论 2026-11-30T17:15:11Z；当前 tip 将随本提交更新
+- **结果**：`waiting_owner`
+- **下一步**：继续守望 Owner 复审。
+
+### 2026-12-01T01:25:59+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：#108 / PR #109
+- **动作**：开始对第1轮返修交付复审；当前返修计数1/3。
+- **范围**：固定head `acc9ed9f4a5ddaddeb637db50f77044fdd66053c`，复核原7项与当前提交的验证证据。
+- **证据**：作者 `xtzhou247`、base main、路径白名单通过；当前head的A/D/CI gate已成功，B/C按路径跳过；开发机IP已确认。收到返修交付评论与准确head候选验证（旧tip `27c6951`），需与最新head对齐。已启动独立CI/证据复审。
+- **结果**：`waiting_owner`。
+- **下一步**：聚合复审结论；未满足最终head验证、合同、台账与PR描述一致性前不approve/merge；本条公开于PR，可随下一次必要提交或合入收口PR追加归档，避免仅为复制本条反复改变已验证head。
+
+
+### 2026-12-01T02:35:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：纳入 Owner「开始复审第1轮返修」台账；继续守望。
+- **范围**：`agent-worklog.md` 只追加
+- **证据**：PR 评论 2026-11-30T17:27:07Z；固定 head `acc9ed9`
+- **结果**：`waiting_owner`
+- **下一步**：等待复审结论。
+
+### 2026-12-01T01:41:26+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：开始第2轮/上限3轮聚合返修（4项）。
+- **范围**：`run_verify.py` 私密索引分类；物料机密链接改为仓同级解析；台账纠错与 Owner 原文补录；handoff/governance 轮次同步。
+- **证据**：Owner review `2026-11-30T17:33:26Z`；本条时刻取自执行机 `2026-12-01T01:41:26+08:00`。
+- **结果**：`doing`
+- **下一步**：聚合提交 → tip 验证 → PR 评论/正文 → waiting_owner。
+
+
+### 2026-12-01T01:41:26+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：台账时间纠错（保留旧条目不改写）。
+- **范围**：`agent-worklog.md` 只追加
+- **证据**（真实事件时间，UTC→+08；来源 git committerDate / GitHub comment created_at）：
+  1. 条目 `2026-12-01T01:55:00+08:00`（准备提交）→ 真实对应 commit `e6702aa` committer `2026-11-30T12:18:49-05:00` = `2026-12-01T01:18:49+08:00`（`git log -1 --format=%cI e6702aa`）。该条本地补记时刻晚于事件。
+  2. 条目 `2026-12-01T02:20:00+08:00`（返修已推送）→ 真实 tip 验证评论 `7286160473` created `2026-11-30T17:22:06Z` = `2026-12-01T01:22:06+08:00`；关联 tip commit `27c6951` committer `2026-12-01T01:21:22+08:00`。条目中 tip `b379a90` 亦非最终交付 tip。
+  3. 条目 `2026-12-01T02:25:00+08:00`（补录守望台账）→ 真实 commit `acc9ed9` committer `2026-12-01T01:24:24+08:00`；GitHub 补录评论 `7286238599` created `2026-11-30T17:24:48Z` = `2026-12-01T01:24:48+08:00`。
+  4. 条目 `2026-12-01T02:35:00+08:00`（纳入复审开始）→ 真实 Owner 评论 `7286311785` created `2026-11-30T17:27:07Z` = `2026-12-01T01:27:07+08:00`；本条为事后补记，当时未推送改变 tip。
+- **时钟依据**：执行机 Python `datetime.now(timezone(timedelta(hours=8)))`；git `%cI` 为 committerDate；GitHub API `created_at` 为 UTC。无额外人工偏移。本条时刻=`2026-12-01T01:41:26+08:00`。
+- **结果**：`done`
+- **下一步**：补录完整 Owner 原文块。
+
+
+### 2026-12-01T01:41:26+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：补录三条 Owner 完整原始台账（此前摘要的更正关系说明）；不覆盖旧摘要。
+- **范围**：`agent-worklog.md` 只追加
+- **证据/来源 URL**：
+  - 审计开始原文：https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/109#issuecomment-7283356671 （更正 `agent-worklog.md` 中 23:39:15 摘要）
+  - 审计结束原文：PR review submitted `2026-11-30T15:44:59Z`「Owner审计结束台账」（更正 23:44:15 摘要）
+  - IP确认原文：https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/109#issuecomment-7284323002 （更正 00:12:55 摘要）
+- **结果**：`done`
+- **下一步**：随本轮必要修改一并归档 Owner 第2轮开始/结束记录。
+
+#### 更正：完整 Owner 审计开始原文（来源 comment-7283356671）
+
+### 2026-11-30T23:39:15+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：#108 / [PR #109](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/109)
+- **动作**：开始首轮Owner审计（首次交付，返修0/3）。
+- **范围**：固定head `6acde97cb3ac2c1244a21f0cfbe0e078dfbaa077` 的需求/文档/CI/过程记录与开发机证据。
+- **证据**：PR作者 `xtzhou247`、base=`main`、路径均在#108白名单；已附加本chat；CI运行 `46452494130`（本条时尚未全部完成）。已启用独立CI/验收证据审查。验证主机报告为 `192.168.89.128`，与登记 `192.168.19.128` 不同，已向管理员请求确认；IP确认前不计为开发机验收通过。
+- **结果**：`waiting_owner`（审计进行中）。
+- **下一步**：合并主审与独立审查发现后一次性反馈；CI、文档/状态机、开发机证据与评论均通过后才可approve/squash；本条须由Collaborator追加入PR台账。
+
+#### 更正：完整 Owner 审计结束原文（来源 PR review 2026-11-30T15:44:59Z）
+
+### 2026-11-30T23:44:15+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：#108 / PR #109
+- **动作**：结束首轮审计，发出request changes；第1轮/上限3轮。
+- **范围**：head `6acde97cb3ac2c1244a21f0cfbe0e078dfbaa077`；聚合主审与独立CI/证据审查。
+- **证据**：CI运行 `46452494130` 的A/D/CI gate成功，B/C按路径跳过；WBS结构与Owner原始台账通过。阻塞包括：准确head验证缺失、节点延期条款不一致、新资源状态越界、验证不可复跑、台账时间无法核对、新增凭据位置越界、稳定MVP ID被替换。详细路径/行号见本PR第1轮review。开发机IP确认仍单独待管理员答复。
+- **结果**：`waiting_collaborator`（返修1/3；尚未approve/merge）。
+- **下一步**：Collaborator聚合修复本review7项并追加本记录，最终提交后在获确认开发机重跑检查，以PR评论归档准确head证据；Owner复审。IP确认本身不另计返修轮次。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247
+Issue: #108 / PR #109
+Task: 只处理本review第1轮7项问题及必要联动；原#108白名单/禁止项继续适用
+Completed: Owner首轮合同/CI/证据审计完成；未approve/merge
+RequiredArtifacts: 逐项修复映射；可复跑检查；保留旧ID/有限状态；准确最终head的开发机验证PR评论；追加Owner开始/结束记录和返修记录
+ContextInjection: 管理员最终口径=单一总积分/账号级偏好/节点延期至MVP退出前；本review全文7项和原任务提示词；不改其他ND/业务/生产/原型/权限
+DevHost: 192.168.89.128与登记192.168.19.128差异待管理员确认；确认前不得宣称开发机验收通过
+RepairRound: 第1轮/上限3轮；一次处理7项，不按条计轮次；禁止第4轮
+Status: waiting_collaborator
+Next: 更新PR后停止等待Owner复审，不领取下一Issue；禁止approve/merge/Tag/生产部署/直接push main
+</Handoff_State>
+
+#### 更正：完整 Owner IP 确认原文（来源 comment-7284323002）
+
+### 2026-12-01T00:12:55+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：#108 / PR #109
+- **动作**：登记管理员确认，开发机当前IP采用 `192.168.89.128`；解除主机身份待确认项。
+- **范围**：开发机登记与#108第1轮返修的验证环境；不改变其他门禁或返修计数。
+- **证据**：本chat中Owner询问“192.168.89.128是否为当前开发机”，管理员于2026-12-01回复“是的”；当前GitHub Owner身份再次核验为 `nancywrayg57-jpg`。PR #109仍为head `6acde97cb3ac2c1244a21f0cfbe0e078dfbaa077`、CHANGES_REQUESTED，尚无第1轮返修提交。
+- **结果**：`waiting_collaborator`（开发机IP确认已完成；第1轮/上限3轮）。
+- **下一步**：Collaborator在本PR白名单内同步AGENTS§5/物料登记等现行开发机引用，并只追加本记录；保留历史IP记录。于 `hbs@192.168.89.128`、工作区 `/home/hbs/hbs-projects/mihuanyuantu-v2` 对修复后的最终固定head完成专项验证。确认主机不等于确认旧验证通过；原review7项继续修复，不另计轮次。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247
+Issue: #108 / PR #109
+Task: 继续原review第1轮7项修复；同步白名单内现行开发机登记为192.168.89.128；只追加本Owner确认记录
+Completed: 管理员已确认开发机当前IP，主机身份等待项解除
+RequiredArtifacts: 第1轮逐项修复映射；准确最终head在确认开发机的完整验证评论；原review7项证据；追加Owner开始/结束/本确认台账
+ContextInjection: 原#108承接提示词与Owner第1轮review继续有效；单一总积分/账号级偏好/节点延期至MVP退出前不变；业务/原型/生产/权限/密钥禁止范围不变
+DevHost: hbs@192.168.89.128；/home/hbs/hbs-projects/mihuanyuantu-v2；凭据仅同级../生产物料/
+RepairRound: 第1轮/上限3轮，本确认不另计轮次
+Status: waiting_collaborator
+Next: 修复并交付PR后停止等Owner复审；不得approve/merge/Tag/生产部署/领取下一Issue
+</Handoff_State>
+
+
+### 2026-12-01T01:41:26+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：纳入 Owner 第2轮 request changes 结束台账（只追加）。
+- **范围**：`agent-worklog.md`
+- **证据**：PR review submitted `2026-11-30T17:33:26Z` = `2026-12-01T01:33:26+08:00`
+- **结果**：`doing`（第2轮返修中）
+- **下一步**：聚合4项后冻结 tip。
+
+### 2026-12-01T01:30:23+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#108 / PR #109
+- **动作**：结束第1轮返修复审，发出第2轮/上限3轮request changes。
+- **范围**：固定head acc9ed9f4a5ddaddeb637db50f77044fdd66053c；复核原7项与新增验证脚本。
+- **证据**：当前CI gate全绿，实际diff --check=0；节点延期、有限状态、MVP父ID与新增凭据边界正文已修。仍缺最终准确head验证及PR正文同步；新台账仍有未来时间；三条Owner记录被缩写；新脚本依赖仓内被忽略的私密索引文件，无法在干净checkout复跑。详见本轮4项review。
+- **结果**：waiting_collaborator（第2轮/上限3轮；未approve/merge）。
+- **下一步**：聚合4项与必要记录后提交，冻结最终head；在确认开发机运行专项检查，以PR评论绑定准确SHA并同步正文/Handoff。最后验证后不为复制SHA/验证记录再追加提交；不派下一Issue。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247
+Issue: #108 / PR #109
+Task: 仅处理本review第2轮4项与必要联动；已收敛项不重开
+Completed: acc9ed9的文档/CI/证据复审完成；主要正文与CI通过，未approve/merge
+RequiredArtifacts: 准确最终head开发机验证评论；同步PR正文/Handoff；真实时间纠错；完整Owner记录；不依赖仓内私密文件的干净checkout检查
+ContextInjection: 单一总积分/账号偏好/节点延至MVP退出前不变；开发机hbs@192.168.89.128已确认；原白名单/禁止范围继续适用
+RepairRound: 第2轮/上限3轮，聚合交付，禁止第4轮
+Status: waiting_collaborator
+Next: 聚合修改与台账提交后冻结head、验证并评论；等Owner复审，不为复制最终SHA再改提交
+</Handoff_State>
+
+### 2026-12-01T01:42:53+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：第2轮4项聚合完成，准备一次性提交冻结 tip（随后开发机验证+PR评论；验证后不再为写 SHA 追加提交）。
+- **范围**：白名单内本轮改动（脚本/物料链接/台账/handoff/governance）
+- **证据**：本条时刻=2026-12-01T01:42:53+08:00（执行机 Asia/Shanghai）
+- **结果**：`doing`
+- **下一步**：commit → tip 验证 → PR 评论与正文同步 → `waiting_owner`

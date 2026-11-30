@@ -1,0 +1,17 @@
+=== required files ===
+OK AGENTS.md
+OK anchor.md
+OK checkpoint.md
+OK handoff.md
+OK agent-worklog.md
+OK docs/v3_prd_v1_0.md
+OK docs/蜜獾原图-v3-待裁决清单-v1.0.md
+OK docs/蜜獾原图-v3-开发路线图-v1.0.md
+OK docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md
+OK docs/蜜獾原图-v3-项目架构图-v1.0.md
+OK docs/蜜獾原图-v3-技术栈选型-v1.0.md
+OK docs/蜜獾原图-v3-生产物料清单-v1.0.md
+OK docs/蜜獾原图V3-任务清单-v1.0.csv
+OK docs/mihuanyuantu-v2/DEV_INSTRUCTIONS.md
+OK docs/mihuanyuantu-v2/progress.yaml
+OK docs/mihuanyuantu-v2/wiki.md
