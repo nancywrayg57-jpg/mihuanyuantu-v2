@@ -165,3 +165,11 @@
 - **证据**：见即将提交的 diff；`run_verify.py` 将在 tip 上重跑。
 - **结果**：`doing`
 - **下一步**：commit → tip 验证 → PR 评论归档 → waiting_owner。
+
+### 2026-12-01T02:20:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：第1轮返修已推送；tip 专项验证通过后进入 waiting_owner。
+- **范围**：白名单文档/验证脚本
+- **证据**：tip `b379a90666164da46658fef6074b984390ce3e5d`；`run_verify.py` exit 见 PR 评论；开发机 `192.168.89.128`
+- **结果**：`waiting_owner`
+- **下一步**：等待 Owner 复审；不领取下一 Issue。
