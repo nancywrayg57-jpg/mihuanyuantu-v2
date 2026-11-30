@@ -461,7 +461,7 @@ Next: 聚合补证提交→冻结head→开发机专项留证→同步PR/Handoff
 - **Issue / PR**：#110 / PR #111
 - **动作**：运行 `run_isolated_baseline.py --suite security`；隔离断言通过后执行 security pytest。
 - **范围**：新建 `/tmp/issue110-iso-*-security/`；不读密文
-- **证据**：`isolation-security-meta.txt`；`pytest-security-isolated.log` EXIT=0；14 passed；db_exists_after=True；gemini_effective=gemini-2.5-flash（非源码默认）
+- **证据**：`isolation-security-meta.txt`；`pytest-security-isolated.txt` EXIT=0；14 passed；db_exists_after=True；gemini_effective=gemini-2.5-flash（非源码默认）
 - **结果**：`done`
 - **下一步**：全量隔离基线。
 
@@ -469,7 +469,7 @@ Next: 聚合补证提交→冻结head→开发机专项留证→同步PR/Handoff
 - **Issue / PR**：#110 / PR #111
 - **动作**：运行 `run_isolated_baseline.py --suite full`；保留原始失败段。
 - **范围**：新建 `/tmp/issue110-iso-*-full/`
-- **证据**：`isolation-full-meta.txt`；`pytest-full-isolated.log` EXIT=1；9 failed / 1561 passed / 8 skipped；excerpt 含 FAILURES/short summary；不修业务代码
+- **证据**：`isolation-full-meta.txt`；`pytest-full-isolated.txt` EXIT=1；9 failed / 1561 passed / 8 skipped；excerpt 含 FAILURES/short summary；不修业务代码
 - **结果**：`done`
 - **下一步**：统一 inventory/主报告证据口径并提交。
 

@@ -76,7 +76,7 @@ Day0 本单交付后建议状态（**未勾选 [x]，未宣称 Owner 验收**）
 |---|---|---|
 | SEED_CREDENTIAL_REVOKED | **缺口**（实现） / **已有源码入口**（种子定义） | 种子在 `bootstrap.py`（非 `seed.py`）；未见生产吊销路径；禁止本单试登录 |
 | RBAC_OR_2FA_REQUIRED | **已有源码（RBAC）** / **缺口（TOTP/2FA）** | 角色门在 deps/realphotos auth；全仓无 `TOTP`/`totp` 命中 |
-| 5次失败锁15分钟 | **已有源码 + 已有测试 + 隔离SQLite运行证实** | 同上；最终证据见 `pytest-security-isolated.log`（override 临时库；14 passed）；不代表真实账号/生产验收 |
+| 5次失败锁15分钟 | **已有源码 + 已有测试 + 隔离SQLite运行证实** | 同上；最终证据见 `pytest-security-isolated.txt`（override 临时库；14 passed）；不代表真实账号/生产验收 |
 
 > 「运行证实」仅覆盖隔离 SQLite 安全回归，不冒充生产账号盘点。
 
@@ -114,8 +114,8 @@ Day0 本单交付后建议状态（**未勾选 [x]，未宣称 Owner 验收**）
 
 | 命令 | 退出码 | 日志 |
 |---|---|---|
-| isolated security pytest | 0（14 passed） | `pytest-security-isolated.log` |
-| isolated full pytest | 1（**9 failed** / 1561 passed / 8 skipped） | `pytest-full-isolated.log` + excerpt |
+| isolated security pytest | 0（14 passed） | `pytest-security-isolated.txt` |
+| isolated full pytest | 1（**9 failed** / 1561 passed / 8 skipped） | `pytest-full-isolated.txt` + excerpt |
 
 全量失败（只记录，不修业务代码）：
 

@@ -182,7 +182,7 @@ Legend: **已有源码** / **已有测试** / **运行证实** / **缺口** — 
 
 - 上文若写「本轮未运行 pytest / 运行证实=缺口」，仅指**本文件生成时的静态源码子步骤**，不是最终交付状态。
 - 最终运行证据见：
-  - `isolation-security-meta.txt` + `pytest-security-isolated.log`（`DATABASE_URL_OVERRIDE`→任务独占临时 SQLite；security **14 passed**）
-  - `isolation-full-meta.txt` + `pytest-full-isolated.log` / `pytest-full-isolated-excerpt.txt`
+  - `isolation-security-meta.txt` + `pytest-security-isolated.txt`（`DATABASE_URL_OVERRIDE`→任务独占临时 SQLite；security **14 passed**）
+  - `isolation-full-meta.txt` + `pytest-full-isolated.txt` / `pytest-full-isolated-excerpt.txt`
 - **证据等级**：仅覆盖合成 SQLite 上的既有自动化回归，**不**代表真实账号盘点、生产连通或 R6/TOTP 整体验收通过。
 - FR-002「5次失败锁15分钟」在最终证据下可记为：已有源码 + 已有测试 + **隔离 SQLite 运行证实（security suite）**。
