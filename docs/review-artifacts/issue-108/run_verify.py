@@ -72,7 +72,9 @@ for needle,p in presence:
     ok=needle in p.read_text(encoding="utf-8"); note(("%s %r in %s" % (("OK" if ok else "MISS"), needle, p.relative_to(ROOT))))
     if not ok: failures.append("missing presence %s" % needle)
 note("CMD: markdown links")
+note("RULE: public in-repo links must exist; private credential indexes (sibling ../生产物料 or in-repo gitignored /生产物料) are classified PRIVATE_* and never fail a clean checkout")
 link_re=re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+root_res=ROOT.resolve()
 for rel in ["AGENTS.md","handoff.md","checkpoint.md","docs/蜜獾原图-v3-开发路线图-v1.0.md","docs/蜜獾原图-v3-生产物料清单-v1.0.md"]:
     p=ROOT/rel; base=p.parent
     for i,ln in enumerate(p.read_text(encoding="utf-8").splitlines(),1):
@@ -82,10 +84,32 @@ for rel in ["AGENTS.md","handoff.md","checkpoint.md","docs/蜜獾原图-v3-开�
             path_part=url.split("#",1)[0]
             if not path_part: continue
             target=(base/path_part).resolve()
-            try: target.relative_to(ROOT.resolve())
-            except ValueError: note("OUTSIDE %s:%d -> %s" % (rel,i,url)); continue
-            if not target.exists(): note("BROKEN %s:%d -> %s" % (rel,i,url)); failures.append("broken link %s:%d:%s" % (rel,i,url))
-            else: note("OKLINK %s:%d -> %s" % (rel,i,url))
+            outside=False
+            try:
+                rel_to_root=target.relative_to(root_res)
+            except ValueError:
+                outside=True
+                rel_to_root=None
+            # Private = credential vault dir (repo-sibling or in-repo gitignored /生产物料/),
+            # not public docs whose filename merely contains the words 生产物料清单.
+            private = False
+            if outside and ("/生产物料/" in path_part.replace("\\", "/") or path_part.replace("\\", "/").endswith("/生产物料") or "/生产物料/" in str(target).replace("\\", "/") or str(target).replace("\\", "/").rstrip("/").endswith("/生产物料")):
+                private = True
+            if (not outside) and rel_to_root is not None and rel_to_root.parts and rel_to_root.parts[0] == "生产物料":
+                private = True
+            if private:
+                kind="PRIVATE_EXTERNAL_INDEX" if outside else "PRIVATE_IGNORED_INREPO"
+                exists="present" if target.exists() else "absent"
+                note("%s %s:%d -> %s (%s; not required for clean checkout)" % (kind, rel, i, url, exists))
+                continue
+            if outside:
+                note("OUTSIDE %s:%d -> %s" % (rel, i, url))
+                continue
+            if not target.exists():
+                note("BROKEN %s:%d -> %s" % (rel, i, url))
+                failures.append("broken link %s:%d:%s" % (rel, i, url))
+            else:
+                note("OKLINK %s:%d -> %s" % (rel, i, url))
 note("CMD: stable IDs")
 prd=(ROOT/"docs/v3_prd_v1_0.md").read_text(encoding="utf-8")
 wbs=(ROOT/"docs/蜜獾原图V3-任务清单-v1.0.csv").read_text(encoding="utf-8")
