@@ -480,3 +480,119 @@ Next: 聚合补证提交→冻结head→开发机专项留证→同步PR/Handoff
 - **证据**：本条时刻=2026-12-01T02:55:09+08:00
 - **结果**：`doing`
 - **下一步**：commit → tip 验证 → PR 评论/正文同步 → waiting_owner
+
+### 2026-12-01T03:39:57+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#112
+- **动作**：领取开工；分支自 main=`2f43932` 创建 `cursor/v3-isolated-baseline-9973`；追加 #110 收口与本单派发原文。
+- **证据**：领取评论 7289155348；本条时刻=2026-12-01T03:39:57+08:00
+- **结果**：`doing`
+
+#### Owner #110 合入收口原文（来源 PR #111 comment-7288878437）
+
+### 2026-12-01T03:01:41+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#110 / PR #111
+- **动作**：开始第1轮返修交付复审；返修计数1/3。
+- **范围**：固定head 123c381e379abba23bf7a6e854633498ac4c2fbf；对原3项证据/台账/报告问题及新增隔离辅助脚本复审。
+- **证据**：作者xtzhou247、base main，当前A/D/CI gate成功，B/C按文档路径跳过；准确head开发机专项验证评论7288615206已提交。新增日志记录隔离安全回归14 passed、全量9 failed/1561 passed/8 skipped；待核对与隔离覆盖设置的关系，不视为本单新增业务实现。
+- **结果**：waiting_owner。
+- **下一步**：主审与独立审查核对隔离脚本/元数据/原始日志、完整Owner原文及逐项台账、证据交叉引用；不为复制本开始记录改变已验证head，随下一次必要提交或收口归档。
+
+### 2026-12-01T03:05:52+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#110 / PR #111
+- **动作**：结束第1轮返修交付复审，主审及独立审查PASS，准备approve/squash。
+- **范围**：固定head 123c381e379abba23bf7a6e854633498ac4c2fbf；本单仅开工前置/R6源码只读盘点与证据。
+- **证据**：原3项已闭环：独占SQLite覆盖环境及失败即停止断言控制全局settings/engine；security14 passed、全量9 failed/1561 passed/8 skipped的meta/raw命令与时间一致；Owner派发/审计原文逐字保留、逐项过程可追溯；静态inventory已引用最终隔离证据。base与head后端子树同为58e5339d70e2e60048c2e2f2b7c71b31e7bd2ffe；pytest在提交前执行，最终head开发机文档/secret/diff专项另由评论7288615206准确绑定，不冒称最终提交后跑pytest。CI run46489885605绑定当前head且A/D/CI gate成功，B/C按文档跳过；实际diff --check=0、无未解决review thread、范围正确、作者xtzhou247。
+- **结果**：done（本盘点交付审计通过；未宣称后端基线绿、Day0全完成或R6/TOTP/M0/M1验收）。
+- **下一步**：复核相同head后由Owner非作者approve并仅squash；核验Issue关闭及远端分支删除，再刷新下一最小前置任务。MVP-0.3物料/运行位缺口及9项全量失败继续约束业务编码。
+
+### 2026-12-01T03:07:14+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#110 / PR #111
+- **动作**：第1轮返修审计通过后approve并squash merge，完成本盘点单收口。
+- **范围**：开工前置/R6只读盘点，原head 123c381e379abba23bf7a6e854633498ac4c2fbf。
+- **证据**：Owner approval review6118668976；GitHub mergedBy=nancywrayg57-jpg、mergedAt=2026-11-30T19:06:06Z；squash commit=2f43932b7ceecd0d7c643644881472023be6c599；#110于19:06:08Z关闭，远端cursor/v3-preflight-r6-audit-9973已删除，fetch后origin/main一致。开发机固定head专项评论7288615206、隔离meta/raw日志与CI run46489885605已归档；未使用admin绕过门禁。
+- **结果**：done（#110盘点交付完成；后端全量基线仍9失败，MVP-0.3仍BLOCKED，R6/TOTP/M0/M1业务与节点尚未验收，无Tag/部署）。
+- **下一步**：后续必要PR原样只追加本轮开始/结束/合入日志并同步状态；下一最小任务只处理独占临时SQLite测试配置与完整基线复跑，不抢跑业务实现、不改模型政策。同级物料仍待管理员放置，不改读仓内密文。
+
+#### Owner #112 派发原文（来源 comment-7288979733）
+
+### 2026-12-01T03:09:12+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：下一单待创建；前置#110 / PR #111已完成
+- **动作**：合入后刷新下一最小前置任务；先修测试运行配置，不进入R6/TOTP业务实现。
+- **范围**：Day0隔离SQLite自动化基线与运行配置证据；MVP-0.3继续BLOCKED。
+- **证据**：main=2f43932b7ceecd0d7c643644881472023be6c599，树与被审head一致；#110完整专项链路及合入收口已归档评论7288878437；当前无其他开放Collaborator Issue。9项失败中8项与强制DATABASE_URL_OVERRIDE压过DB_DRIVER配置测试有关，另1项为GEMINI_MODEL生效覆盖与源码默认不一致；仅是配置根因候选，须通过真实隔离复跑验证。
+- **结果**：done（下一单范围明确；未宣称业务开工或Day0全部完成）。
+- **下一步**：只派一张测试配置/基线前置Issue，禁止修改业务/测试断言/模型政策或过滤失败用例；要求新建临时库有效隔离、完整security/全量结果和最终head专项证据。物料/工具/staging缺口继续如实保留，不以基线绿替代环境验收。
+
+### 2026-12-01T03:11:10+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：[#112](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/112) / n/a
+- **动作**：#110审计/验证/合入收口后，仅派发下一张测试基线前置任务并发布完整承接提示词。
+- **范围**：Day0隔离测试子进程配置、完整后端SQLite基线复跑；非业务实现。
+- **证据**：Issue112指派xtzhou247、codex-ready/documentation；完整承接提示https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/112#issuecomment-7288962479；基线main=2f43932b7ceecd0d7c643644881472023be6c599。创建前无其他开放Collaborator Issue；#110准确head专项、主/独立审计PASS、Owner squash/关闭/远端分支删除已核验；完整收口评论7288878437。
+- **结果**：waiting_collaborator（首次交付，返修0/3）。
+- **下一步**：Collaborator按本单白名单完成隔离与全量基线，原样追加本派发记录/规划摘要及#110收口3条原文；同步checkpoint/handoff，最终head留证后交PR等Owner。MVP-0.3物料/工具/staging仍待补齐，不进入R6/TOTP业务，不宣称Day0全部完成；定时守望改跟踪#112。
+
+### 2026-12-01T03:39:57+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#112
+- **动作**：落地空 override 隔离 runner；security/full/ruff 均 exit 0（1570 passed / 8 skipped）。
+- **证据**：`docs/review-artifacts/issue-112/*`；CHILD_ASSERT gemini 为源码默认
+- **结果**：`doing`
+- **下一步**：聚合提交 → tip 验证 → 开 PR
+
+### 2026-12-01T03:55:48+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#112 / PR #113
+- **动作**：开始第1轮/上限3轮返修（4项P2：逐项台账、Day0状态门、9失败/8skip映射、最终runner身份）。**不重跑全量pytest**。
+- **证据**：Owner review `2026-11-30T19:50:03Z`；本条时刻=2026-12-01T03:55:48+08:00
+- **结果**：`doing`
+
+#### Owner 开始审计原文（comment-7289913369）
+
+### 2026-12-01T03:46:10+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#112 / PR #113
+- **动作**：开始首次交付审计；返修0/3。
+- **范围**：固定head 81508ce56e2527073c193931c817aafc0698ff4e；隔离测试runner、全量基线证据、过程台账与状态。
+- **证据**：作者xtzhou247、base main=2f43932b7ceecd0d7c643644881472023be6c599；13个改动路径均在白名单，实际diff --check=0；A/D/CI gate成功，B/C按文档路径跳过；准确head开发机专项评论7289779933。交付声称security14 passed、full1570 passed/8 skipped、ruff0，须核对实际隔离、完整测试与证据身份。
+- **结果**：waiting_owner。
+- **下一步**：主审与独立审查核验runner/meta/raw日志、9项失败映射、逐项过程台账及Day0状态门；审计未通过前不merge、不派下一Issue，不为复制本条改变已验证head。
+
+#### Owner 第1轮结束审计原文（review 2026-11-30T19:50:03Z）
+
+### 2026-12-01T03:49:58+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#112 / PR #113
+- **动作**：结束首次交付主审及独立审查；聚合4项P2交付缺口，发出第1轮/上限3轮request changes。
+- **范围**：固定head 81508ce56e2527073c193931c817aafc0698ff4e；仅过程台账、Day0状态门、9项失败/skip说明及最终runner身份。
+- **证据**：隔离逻辑与测试结果已核对通过：security14 passed、full1570 passed/8 skipped（收集1578）、ruff0；base/head后端子树相同58e5339d70e2e60048c2e2f2b7c71b31e7bd2ffe，#110历史artifacts未改；5条Owner原文完整；CI run46497923624绑定当前head成功、diff --check=0。仍缺逐项过程记录、状态下一步遗漏MVP-0.3前置且分支关联旧Issue、9项准确结果映射/8个skip理由、最终head的新runner身份专项及外层入口。
+- **结果**：waiting_collaborator（第1轮/上限3轮，未approve/merge，未派下一Issue）。
+- **下一步**：只在原白名单内聚合文档/台账补齐；不重开隔离逻辑、不改业务/测试、不要求重跑完整pytest。冻结新head后以PR评论记录runner入口/hash与blob/AST及后端源码树身份，完成相关专项并同步正文/Handoff；保留实际基线提交前运行的时间事实。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247
+Issue: #112 / PR #113
+Task: 第1轮/上限3轮；仅4项过程/状态/结果映射/最终版本证据补齐
+Completed: 固定head81508ce56e2527073c193931c817aafc0698ff4e首次主审及独立审查完成；测试隔离和结果通过，交付证据未齐
+RequiredArtifacts: 逐项真实补录；Day0前置状态门；9项准确结果与8个skip理由；冻结新head的runner入口/hash/blob/AST/后端源码身份专项评论；Owner开始/结束原文
+ContextInjection: 原Issue112完整合同及提示继续有效；不改业务/测试/模型政策/持久配置；不重开已通过隔离，不要求重跑全量；MVP0.3仍BLOCKED
+DevHost: hbs@192.168.89.128；/home/hbs/hbs-projects/mihuanyuantu-v2
+RepairRound: 第1轮/上限3轮
+Status: waiting_collaborator
+Next: 聚合补证提交→冻结head→相关专项评论→同步PR/Handoff→等待Owner；禁approve/merge/Tag/生产部署/领取下一Issue
+</Handoff_State>
+
+### 2026-12-01T03:55:48+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#112 / PR #113
+- **动作**：台账时间纠错与逐项补录（保留旧汇总不改写）。
+- **证据**：
+  1. 领取评论 `7289155348` 真实时间 `2026-12-01T03:17:38+08:00`（GitHub `2026-11-30T19:17:38Z`）；旧台账 `2026-12-01T03:39:57+08:00` 为补录记账时间，未标注补录——本条更正。
+  2. 只读核验 config/conftest/GEMINI：见 `failure-rootcause-readonly.md` / baseline §（事件随源码阅读；原精确时刻未保留 → 补录）。
+  3. 隔离自证+security：meta START/END `2026-12-01T03:18:28+08:00`–`2026-12-01T03:18:54+08:00`；`isolation-security-meta.txt` + `pytest-security-isolated.txt` EXIT=0。
+  4. 全量：`2026-12-01T03:29:14+08:00`–`2026-12-01T03:39:16+08:00`；`isolation-full-meta.txt` + `pytest-full-isolated.txt` EXIT=0（1570 passed/8 skipped）。
+  5. ruff：`isolation-ruff-meta.txt` + `ruff-check.txt` EXIT=0。
+  6. 8 skip 核对：同隔离 env 仅跑 credits/portability 文件 `-rs`（非全量复跑）确认既有 skip 组成。
+- **结果**：`doing`
+- **下一步**：修正 handoff/checkpoint Day0 门；冻结 tip；PR 评论归档 runner hash/blob/AST/后端树身份。

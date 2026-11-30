@@ -1,0 +1,32 @@
+tmp_root=/tmp/issue112-iso-20261130T141827-security
+db_path=/tmp/issue112-iso-20261130T141827-security/aoju-issue112.sqlite
+DATABASE_URL_OVERRIDE=explicit_empty
+DB_DRIVER=sqlite
+SQLITE_PATH=task_temp_file
+GEMINI_MODEL=gemini-3.1-pro-preview (test process only)
+CMD=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python -m pytest tests/security -q --tb=short
+/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend
+configfile: pyproject.toml
+plugins: cov-7.1.0, asyncio-1.4.1.post1, Faker-40.44.0, anyio-4.16.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 14 items
+
+tests/security/test_access_control.py ...                                [ 21%]
+tests/security/test_auth_hardening.py ........                           [ 78%]
+tests/security/test_csrf_and_import.py ...                               [100%]
+
+=============================== warnings summary ===============================
+tests/security/test_access_control.py::test_tech_cannot_create_user_or_set_admin_role
+  /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/lib/python3.14/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 14 passed, 1 warning in 23.30s ========================
+
+EXIT=0

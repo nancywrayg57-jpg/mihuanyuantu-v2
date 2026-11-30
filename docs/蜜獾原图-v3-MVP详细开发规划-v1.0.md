@@ -40,6 +40,8 @@ mvp_definition: "PRD §18.1 垂直切片 = R1 = M0(2026-12-03) + M1(2026-12-30)"
   - Issue #110：本条与 Day0 证据表已维护；建议状态 `CODE_DONE`（待 Owner `ACCEPTED`）；**未虚标环境/业务能力完成**
 
 **出口**：前置五项完成前，不宣称「已开 MVP 开发」。Day0 勾选须有证据且经 Owner 验收后方可 `[x]`。
+- Issue #112：隔离测试子进程配置已复跑后端 SQLite 基线（见 `docs/review-artifacts/issue-112/`）；**不**自动勾选 Day0，MVP-0.3 仍 BLOCKED。
+
 
 ---
 
