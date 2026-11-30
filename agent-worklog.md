@@ -790,3 +790,60 @@ Next: 交PR后等Owner；禁approve/merge/Tag/生产部署/领取下一Issue/进
 - **证据**：Issue114指派xtzhou247、codex-ready/documentation；完整承接提示https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/114#issuecomment-7290497273；main=f66113d867defec8036bdc0199387f1a59ed2cd0。创建前无其他开放Collaborator Issue；#112第1轮4项闭环、准确head验证/Owner squash/关闭/删分支已核验；完整收口评论7290428385。
 - **结果**：waiting_collaborator（首次交付，返修0/3）。
 - **下一步**：按新Issue工具授权及禁止范围执行，原样只追加本规划/派发及#112完整收口3条；逐项记录安装/每项检查/测试，冻结head后开发机专项留证并交PR。材料/权限/环境缺口如实BLOCKED，不改业务库/服务/生产，不因工具通过宣称Day0完成；守望改跟踪#114。
+
+### 2026-12-01T04:28:25+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114 / PR #115
+- **动作**：开始第1轮/上限3轮返修（3组P2：安装事务证据、三环境隔离意图、逐项过程台账）。不重装、不重跑前端/后端测试。
+- **证据**：Owner review `2026-11-30T20:24:32Z`；本条时刻=2026-12-01T04:28:25+08:00
+- **结果**：`doing`
+
+#### Owner 开始审计原文（comment-7290793068）
+
+### 2026-12-01T04:21:43+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#114 / PR #115
+- **动作**：开始首次交付审计；返修0/3。
+- **范围**：固定head 3d84b45f2124a9f02f95d4f6f9e8d51d5503bea2；工具安装/PATH/前端基线与环境意图证据。
+- **证据**：作者xtzhou247、base main=f66113d867defec8036bdc0199387f1a59ed2cd0；12个改动路径在白名单，实际direct base/head diff --check=0；CI run46504021376成功、B/C按文档路径跳过。准确head开发机评论7290623843；版本日志pnpm9.15.9、psql19.0、Node22.22.1；frozen/typecheck0，pnpm test为10pass/2fail/0skip。
+- **结果**：waiting_owner。
+- **下一步**：主审与独立审查核对真实安装事务/无服务升级重启依据、PATH、清单锁hash、环境隔离意图与逐项台账；存量前端失败只按事实记录，不要求本单改业务/测试/依赖。未经审计不merge、不派下一Issue，不为复制本记录改变已验证head。
+
+#### Owner 第1轮结束审计原文（review 2026-11-30T20:24:32Z）
+
+### 2026-12-01T04:24:26+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#114 / PR #115
+- **动作**：结束首次交付主审及独立审查，聚合3组P2补证，发出第1轮/上限3轮request changes。
+- **范围**：固定head 3d84b45f2124a9f02f95d4f6f9e8d51d5503bea2；安装范围/版本依据、三环境隔离意图与逐项过程记录。
+- **证据**：工具版本、可复用PATH、frozen/typecheck0及test10pass/2fail/0skip已核对；清单/锁hash与最终head一致，前端子树base/head同054437ce591280974707963ee28bce5ead9a1e4a；Owner5条原文完整，历史只追加。当前CI run46504021376、准确head专项评论7290623843、diff --check通过，状态未越过Day0。仍缺npm/apt事务/实际客户端依赖及psql19选择依据、逐环境隔离/凭据责任清单、事件/补录与每项检查的完整过程。
+- **结果**：waiting_collaborator（第1轮/上限3轮；未approve/merge，不派下一Issue）。
+- **下一步**：仅补既有原始输出/只读安装记录、现行架构下的环境意图和真实逐项台账；未知明确未知，不重装/连库/修前端/改业务锁文件。聚合后冻结新head做相关开发机专项并评论绑定SHA，同步PR/Handoff；前端2失败继续如实保留，不据此扩大本单。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247
+Issue: #114 / PR #115
+Task: 第1轮/上限3轮；仅3组安装证据/环境意图/过程补录
+Completed: 固定head3d84b45f2124a9f02f95d4f6f9e8d51d5503bea2首次主审及独立审查完成；版本/PATH/前端真实结果/清单锁身份/CI通过
+RequiredArtifacts: 安装事务与客户端版本依据；逐环境隔离/凭据责任清单；真实逐项事件与补录；Owner开始/结束原文；冻结新head专项评论
+ContextInjection: 本单允许如实保留2项前端失败；不重装、不连库、不改业务/测试/依赖/锁/CI/服务/生产；证据缺失不等于已升级服务；MVP0.3仍BLOCKED
+DevHost: hbs@192.168.89.128；/home/hbs/hbs-projects/mihuanyuantu-v2
+RepairRound: 第1轮/上限3轮
+Status: waiting_collaborator
+Next: 聚合补证提交→冻结head→相关开发机专项/评论→同步PR/Handoff→等Owner；禁approve/merge/Tag/生产部署/领取下一Issue
+</Handoff_State>
+
+### 2026-12-01T04:28:25+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114 / PR #115
+- **动作**：逐项过程补录（保留旧汇总；区分事件时间与补录时间）。
+- **证据**（事件时间来自既有日志；本条为补录 2026-12-01T04:28:25+08:00）：
+  1. 安装前核验：事件 `2026-12-01T04:10:23+08:00` → `pre-install-facts.txt`（node 有；pnpm/psql 缺）。
+  2. pnpm 安装：事件约 `2026-12-01T04:11:xx+08:00`（npm install -g pnpm@9.15.9 → ~/.local）→ `post-install-versions.txt` + `install-transaction-evidence.txt`（npm ls）。
+  3. psql 客户端安装：apt history `apt-get install -y postgresql-client` → 仅 client/libpq 包；server 仍 16.15 → `install-transaction-evidence.txt`。
+  4. PATH：`path-snippet.sh`（`$HOME/.local/bin`）。
+  5. frozen install：事件 `2026-12-01T04:11:58+08:00`–`04:12:02` → EXIT=0；hashes 不变 → `pnpm-install.txt`。
+  6. typecheck：事件 `04:12:11`–`04:12:36` → EXIT=0 → `pnpm-typecheck.txt`。
+  7. test：事件 `04:12:36`–`04:12:38` → EXIT=1；10 pass / 2 fail → **failed/BLOCKED（存量，本单不修）** → `pnpm-test.txt`。
+  8. 环境意图：补录扩展 `env-intent.txt`（隔离边界/凭据责任）。
+  9. PR 准备：聚合后提交；下一步 tip 验证评论。
+- **结果**：`doing`
+- **下一步**：冻结 tip → 专项评论 → waiting_owner。

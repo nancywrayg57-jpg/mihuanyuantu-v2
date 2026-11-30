@@ -10,7 +10,7 @@
 | 产品世代 | **V3** |
 | origin/main | `f66113d`（#112/#113 已合入） |
 | 工作区分支 | `cursor/v3-day0-runtime-tools-9973`（Issue **#114**） |
-| 工单 | #114 Day0 工具准备（RepairRound 0/3）；pnpm/psql 已装；同级物料仍 BLOCKED；**未宣称 Day0/M0/M1 完成** |
+| 工单 | #114 Day0 工具准备（RepairRound 1/3）；pnpm/psql 已装；同级物料仍 BLOCKED；**未宣称 Day0/M0/M1 完成** |
 | 文档基线 | `docs/v3_prd_v1_0.md` **v1.1**；ND 清单 **v1.2** |
 | 原型状态 | `prototype/v3/` 可运行参考（价目已采纳为合同） |
 | 实现开工 | **否**（工具准备中；MVP-0.3 凭据缺口仍在；业务未开工） |

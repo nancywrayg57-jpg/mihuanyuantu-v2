@@ -7,7 +7,7 @@
 | 项 | 值 |
 | --- | --- |
 | 世代 | **V3** |
-| 当前工单 | Issue **#114** / 分支 `cursor/v3-day0-runtime-tools-9973`：Day0 工具准备（RepairRound 0/3） |
+| 当前工单 | Issue **#114** / 分支 `cursor/v3-day0-runtime-tools-9973`：Day0 工具准备（RepairRound 1/3） |
 | 已合入 | #108/#109；#110/#111；#112/#113（后端隔离基线绿） |
 | Collaborator | `@xtzhou247` |
 | Owner | `@nancywrayg57-jpg` |

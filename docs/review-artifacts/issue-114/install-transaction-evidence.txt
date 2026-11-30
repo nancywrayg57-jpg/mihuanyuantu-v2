@@ -1,0 +1,40 @@
+=== dpkg -l client packages ===
+ii  libpq5:amd64             19.0-2.pgdg24.04+1 amd64        PostgreSQL C client library
+ii  postgresql-client        19+297.pgdg24.04+1 all          front-end programs for PostgreSQL (supported version)
+ii  postgresql-client-19     19.0-2.pgdg24.04+1 amd64        front-end programs for PostgreSQL 19
+ii  postgresql-client-common 297.pgdg24.04+1    all          manager for multiple PostgreSQL client versions
+=== apt history snippets (postgresql-client) ===
+293:Commandline: apt-get install -y postgresql-client
+295:Install: postgresql-client-19:amd64 (19.0-2.pgdg24.04+1, automatic), postgresql-client-common:amd64 (297.pgdg24.04+1, automatic), postgresql-client:amd64 (19+297.pgdg24.04+1), libpq5:amd64 (19.0-2.pgdg24.04+1, automatic)
+=== apt term log tail matching install ===
+1132:Selecting previously unselected package libpq5:amd64.
+1134:Preparing to unpack …/libpq5_19.0-2.pgdg24.04+1_amd64.deb…
+1135:Unpacking libpq5:amd64 (19.0-2.pgdg24.04+1)…
+1136:Selecting previously unselected package postgresql-client-common.
+1137:Preparing to unpack …/postgresql-client-common_297.pgdg24.04+1_all.deb…
+1138:Unpacking postgresql-client-common (297.pgdg24.04+1)…
+1139:Selecting previously unselected package postgresql-client-19.
+1140:Preparing to unpack …/postgresql-client-19_19.0-2.pgdg24.04+1_amd64.deb…
+1141:Unpacking postgresql-client-19 (19.0-2.pgdg24.04+1)…
+1142:Selecting previously unselected package postgresql-client.
+1143:Preparing to unpack …/postgresql-client_19+297.pgdg24.04+1_all.deb…
+1144:Unpacking postgresql-client (19+297.pgdg24.04+1)…
+1145:Setting up postgresql-client-common (297.pgdg24.04+1)…
+1146:Setting up libpq5:amd64 (19.0-2.pgdg24.04+1)…
+1147:Setting up postgresql-client-19 (19.0-2.pgdg24.04+1)…
+1149:Setting up postgresql-client (19+297.pgdg24.04+1)…
+=== npm global pnpm ===
+/home/hbs/.local/lib
+└── pnpm@9.15.9
+
+-rw-rw-r-- 1 hbs hbs 6003 Nov 30 15:11 /home/hbs/.local/lib/node_modules/pnpm/package.json
+pnpm_package_version 9.15.9
+pnpm_package_name pnpm
+=== local node PG server package (metadata only, no connect) ===
+postgres (PostgreSQL) 16.15
+psql_client_choice_note: apt postgresql-client meta-package pulled client-19 matching Ubuntu pgdg repo; server remains pgsql-16 local install; client major can exceed server for client-only tooling
+Start-Date: 2026-11-30  15:10:54
+Commandline: apt-get install -y postgresql-client
+Requested-By: hbs (1000)
+Install: postgresql-client-19:amd64 (19.0-2.pgdg24.04+1, automatic), postgresql-client-common:amd64 (297.pgdg24.04+1, automatic), postgresql-client:amd64 (19+297.pgdg24.04+1), libpq5:amd64 (19.0-2.pgdg24.04+1, automatic)
+End-Date: 2026-11-30  15:11:05
