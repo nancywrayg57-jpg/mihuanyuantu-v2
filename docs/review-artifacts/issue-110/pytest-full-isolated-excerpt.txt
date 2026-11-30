@@ -1,0 +1,103 @@
+tmp_root=/tmp/issue110-iso-20261130T134308-full
+db_path=/tmp/issue110-iso-20261130T134308-full/aoju-issue110.sqlite
+DATABASE_URL_OVERRIDE=present(sqlite file; value not printed)
+CMD=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python -m pytest -q --tb=short
+/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0, asyncio-1.4.1.post1, Faker-40.44.0, anyio-4.16.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+...
+
+=================================== FAILURES ===================================
+_________________ test_gemini_default_is_local_available_model _________________
+tests/capabilities/realphotos/test_blocking_fix.py:36: in test_gemini_default_is_local_available_model
+    assert settings.GEMINI_MODEL == "gemini-3.1-pro-preview"
+E   AssertionError: assert 'gemini-2.5-flash' == 'gemini-3.1-pro-preview'
+E
+E     - gemini-3.1-pro-preview
+E     + gemini-2.5-flash
+___________________ test_cache_namespace_defaults_to_db_name ___________________
+tests/test_cache_namespace.py:23: in test_cache_namespace_defaults_to_db_name
+    assert expected_default == settings.CACHE_NAMESPACE
+E   AssertionError: assert 'realphotos_dev' == 'sqlite-49fb3f15'
+E
+E     - sqlite-49fb3f15
+E     + realphotos_dev
+________________________ test_profile_follows_db_driver ________________________
+tests/test_deploy_profile.py:12: in test_profile_follows_db_driver
+    assert settings.DEPLOY_PROFILE == "standard"
+E   AssertionError: assert 'lite' == 'standard'
+E
+E     - standard
+E     + lite
+_____________ test_redis_defaults_off_for_lite_and_on_for_standard _____________
+tests/test_deploy_profile.py:20: in test_redis_defaults_off_for_lite_and_on_for_standard
+    assert settings.REDIS_ENABLED_EFFECTIVE is True
+E   AssertionError: assert False is True
+E    +  where False = Settings(APP_NAME='AOJUAI', APP_VERSION='0.1.0', DEBUG=True, ENV='development', API_V1_PREFIX='/api/v1', API_HOST='127...AMESPACE='sqlite-49fb3f15', DEPLOY_PROFILE='lite', REDIS_ENABLED_EFFECTIVE=False, REDIS_URL='redis://127.0.0.1:6379/0').REDIS_ENABLED_EFFECTIVE
+________ test_registered_pg_only_feature_is_unavailable_only_on_sqlite _________
+tests/test_dialect_features.py:21: in test_registered_pg_only_feature_is_unavailable_only_on_sqlite
+    assert df.is_feature_available("credits.pricing_reconciliation") is True
+E   AssertionError: assert False is True
+E    +  where False = <function is_feature_available at 0x7708d7ba3480>('credits.pricing_reconciliation')
+E    +    where <function is_feature_available at 0x7708d7ba3480> = df.is_feature_available
+_________ test_require_postgresql_dependency_rejects_with_stable_code __________
+tests/test_dialect_features.py:33: in test_require_postgresql_dependency_rejects_with_stable_code
+    dep()  # PG：放行
+    ^^^^^
+app/core/dialect_features.py:49: in _dependency
+    raise BusinessError(
+E   app.core.exceptions.BusinessError: 该功能需要 PostgreSQL 部署，SQLite 轻量档不可用
+_____________ test_pg_only_module_counts_as_uninstalled_on_sqlite ______________
+tests/test_dialect_features.py:49: in test_pg_only_module_counts_as_uninstalled_on_sqlite
+    assert fs._is_catalog_item_installed(item, frozenset({"pgonly_demo"})) is True
+E   AssertionError: assert False is True
+E    +  where False = <function _is_catalog_item_installed at 0x7708f1967ab0>(ModuleCatalogItem(code='pgonly_demo', label='demo', description='', label_key='', description_key='', layer='capabilit...ways_installed=False, aliases=(), route_prefixes=(), api_prefixes=(), permission_prefixes=(), requires_postgresql=True), frozenset({'pgonly_demo'}))
+E    +    where <function _is_catalog_item_installed at 0x7708f1967ab0> = fs._is_catalog_item_installed
+E    +    and   frozenset({'pgonly_demo'}) = frozenset({'pgonly_demo'})
+____________ test_feature_catalog_carries_dialect_but_not_in_digest ____________
+tests/test_dialect_features.py:59: in test_feature_catalog_carries_dialect_but_not_in_digest
+    assert pg["databaseDialect"] == "postgresql" and lite["databaseDialect"] == "sqlite"
+E   AssertionError: assert ('sqlite' == 'postgresql'
+E
+E     - postgresql
+E     + sqlite)
+_____________ test_sqlite_gets_its_own_cache_namespace_by_default ______________
+tests/test_dialect_features.py:70: in test_sqlite_gets_its_own_cache_namespace_by_default
+    assert str(settings.DB_NAME or "aoju") == settings.CACHE_NAMESPACE
+E   AssertionError: assert 'realphotos_dev' == 'sqlite-49fb3f15'
+E
+E     - sqlite-49fb3f15
+E     + realphotos_dev
+=============================== warnings summary ===============================
+tests/capabilities/realphotos/test_audit_remain_closeout.py::test_a1_frozen_blocks_upload_batch_and_import
+tests/capabilities/realphotos/test_remain_gap_w2.py::test_r3_alembic_head_is_single
+tests/governance/test_gov_13_alembic_heads.py::test_gov_13_repository_has_exactly_one_alembic_head
+tests/test_capability_orchestration.py::test_heads_include_core_and_only_installed_packs
+tests/test_capability_orchestration.py::test_heads_include_core_and_only_installed_packs
+tests/test_capability_orchestration.py::test_heads_include_core_and_only_installed_packs
+tests/test_capability_orchestration.py::test_heads_include_core_and_only_installed_packs
+  /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/lib/python3.14/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/capabilities/realphotos/test_blocking_fix.py::test_gemini_default_is_local_available_model
+FAILED tests/test_cache_namespace.py::test_cache_namespace_defaults_to_db_name
+FAILED tests/test_deploy_profile.py::test_profile_follows_db_driver - Asserti...
+FAILED tests/test_deploy_profile.py::test_redis_defaults_off_for_lite_and_on_for_standard
+FAILED tests/test_dialect_features.py::test_registered_pg_only_feature_is_unavailable_only_on_sqlite
+FAILED tests/test_dialect_features.py::test_require_postgresql_dependency_rejects_with_stable_code
+FAILED tests/test_dialect_features.py::test_pg_only_module_counts_as_uninstalled_on_sqlite
+FAILED tests/test_dialect_features.py::test_feature_catalog_carries_dialect_but_not_in_digest
+FAILED tests/test_dialect_features.py::test_sqlite_gets_its_own_cache_namespace_by_default
+====== 9 failed, 1561 passed, 8 skipped, 7 warnings in 627.70s (0:10:27) =======
+
+EXIT=1

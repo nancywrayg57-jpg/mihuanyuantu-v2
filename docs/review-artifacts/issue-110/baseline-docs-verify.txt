@@ -1,0 +1,82 @@
+=== BASELINE FROM main ===
+00a3fc8667b63af8620fc1f99ba9dff634ef8e44
+## cursor/v3-preflight-r6-audit-9973...origin/main
+?? docs/review-artifacts/issue-110/
+diff-check-exit=0
+== Forbidden path basename check ==
+== High-risk content patterns (tracked text files) ==
+Secret red-line scan passed
+secret-scan-exit=0
+CMD: git rev-parse HEAD
+EXIT: 0
+00a3fc8667b63af8620fc1f99ba9dff634ef8e44
+CMD: git status --short --branch
+EXIT: 0
+## cursor/v3-preflight-r6-audit-9973...origin/main
+?? docs/review-artifacts/issue-110/
+
+CMD: git diff origin/main...HEAD --check
+EXIT: 0
+(no whitespace issues)
+CMD: bash scripts/ci/secret_scan.sh
+EXIT: 0
+== Forbidden path basename check ==
+== High-risk content patterns (tracked text files) ==
+Secret red-line scan passed
+
+CMD: existence checks
+OK AGENTS.md
+OK anchor.md
+OK checkpoint.md
+OK handoff.md
+OK agent-worklog.md
+OK docs/v3_prd_v1_0.md
+OK docs/蜜獾原图-v3-待裁决清单-v1.0.md
+OK docs/蜜獾原图-v3-开发路线图-v1.0.md
+OK docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md
+OK docs/蜜獾原图-v3-项目架构图-v1.0.md
+OK docs/蜜獾原图-v3-技术栈选型-v1.0.md
+OK docs/蜜獾原图-v3-生产物料清单-v1.0.md
+OK docs/蜜獾原图V3-任务清单-v1.0.csv
+OK docs/mihuanyuantu-v2/DEV_INSTRUCTIONS.md
+OK docs/mihuanyuantu-v2/progress.yaml
+OK docs/mihuanyuantu-v2/wiki.md
+CMD: WBS csv validation
+row_count=31 unique=True
+LEGACY_EXCEPTION T-026=BLOCKED_ND001
+WBS ok structural check done
+CMD: residual scan
+FILES: AGENTS.md, anchor.md, checkpoint.md, handoff.md, docs/v3_prd_v1_0.md, docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md, docs/蜜獾原图-v3-开发路线图-v1.0.md, docs/蜜獾原图-v3-生产物料清单-v1.0.md
+PATTERNS: 正向多桶账本, 订阅状态机现行, 租户白底待决, 白底全局待决, 租户级待决, FR011待决, ADR待决, US012仍12-03切流, 零容忍仍12-03流量, BLOCKED_RESOURCE越界
+POSITIVE_RESIDUAL_COUNT 0
+CMD: presence
+OK 'MVP 退出前' in docs/蜜獾原图-v3-开发路线图-v1.0.md
+OK 'T-004N' in docs/蜜獾原图V3-任务清单-v1.0.csv
+OK 'MVP-1.16' in docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md
+OK 'MVP-1.16a' in docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md
+OK '节点延期例外' in AGENTS.md
+OK '192.168.89.128' in AGENTS.md
+OK '192.168.89.128' in docs/蜜獾原图-v3-生产物料清单-v1.0.md
+OK '../生产物料/' in docs/蜜獾原图-v3-生产物料清单-v1.0.md
+CMD: markdown links
+RULE: public in-repo links must exist; private credential indexes (sibling ../生产物料 or in-repo gitignored /生产物料) are classified PRIVATE_* and never fail a clean checkout
+OKLINK docs/蜜獾原图-v3-开发路线图-v1.0.md:15 -> ./蜜獾原图-v3-MVP详细开发规划-v1.0.md
+OKLINK docs/蜜獾原图-v3-开发路线图-v1.0.md:171 -> ./蜜獾原图V3-任务清单-v1.0.csv
+OKLINK docs/蜜獾原图-v3-开发路线图-v1.0.md:175 -> ./蜜獾原图-v3-MVP详细开发规划-v1.0.md
+OKLINK docs/蜜獾原图-v3-开发路线图-v1.0.md:177 -> ./蜜獾原图-v3-待裁决清单-v1.0.md
+OKLINK docs/蜜獾原图-v3-生产物料清单-v1.0.md:21 -> v3_prd_v1_0.md
+OKLINK docs/蜜獾原图-v3-生产物料清单-v1.0.md:21 -> v2/蜜獾原图-v2-生产物料清单-v1.0.md
+PRIVATE_EXTERNAL_INDEX docs/蜜獾原图-v3-生产物料清单-v1.0.md:22 -> ../../生产物料/蜜獾原图v3-生产物料.md (absent; not required for clean checkout)
+PRIVATE_EXTERNAL_INDEX docs/蜜獾原图-v3-生产物料清单-v1.0.md:22 -> ../../生产物料/v2/蜜獾原图v2-生产物料.md (absent; not required for clean checkout)
+CMD: stable IDs
+OK PG-V3-002
+OK FR-011
+OK FR-027
+OK ND-006
+OK ADR-WHITEBG
+OK US-012
+OK AC-012
+OK T-004N
+HEAD_UNDER_TEST=00a3fc8667b63af8620fc1f99ba9dff634ef8e44
+FAILURES=0
+run_verify-exit=0

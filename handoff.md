@@ -8,21 +8,22 @@
 | 项 | 值 |
 | --- | --- |
 | 世代 | **V3** |
-| 当前工单 | Issue **#108** / PR **#109**：Owner 第2轮 CHANGES_REQUESTED；Collaborator 返修 **2/3**；开发机 `hbs@192.168.89.128`（已确认） |
+| 当前工单 | Issue **#110** / 分支 `cursor/v3-preflight-r6-audit-9973`：M0 开工前置 + R6 认证链只读盘点（RepairRound 1/3） |
+| 上一单 | Issue **#108** / PR **#109** 已 squash 合入 `main`=`00a3fc8`（文档/CI 基线） |
 | 合同要点 | 总积分+充值包（原型价目）；单批默认 200 可配；无结转/四桶/弹性/对公/拒付冻结；冷启动 N 点（默认 10）；Chrome 不做；国内单区；账号级跳过白底（`ADR-WHITEBG`） |
-| 分支 | `cursor/v3-baseline-align-9973`（base=`origin/main`=`aa13192`，PR #107 已合入） |
 | Head SHA | 以 PR tip 与开发机验证评论为准（本文件不自引用追提交） |
 | 目标仓库 | `https://github.com/nancywrayg57-jpg/mihuanyuantu-v2.git` |
-| Collaborator | `@xtzhou247` |
+| Collaborator | `@xtzhou247`（Write） |
 | Owner | `@nancywrayg57-jpg`；远端 Codex 代行 |
-| 下一步 | 完成 #108 第2轮4项 → Owner 复审；通过后再派下一 `codex-ready` |
+| 开发机 | `hbs@192.168.89.128`；`/home/hbs/hbs-projects/mihuanyuantu-v2` |
+| 下一步 | 交付 #110 盘点报告 → Owner 审计；**业务编码尚未开工** |
 
 ## 2. 证据指针
 
 - PRD：`docs/v3_prd_v1_0.md`（v1.1）
 - ND：`docs/蜜獾原图-v3-待裁决清单-v1.0.md`（v1.2，全量 RESOLVED）
 - 台账：`agent-worklog.md`
-- 验证：`docs/review-artifacts/issue-108/` + PR 验证评论
+- #110 报告：`docs/review-artifacts/issue-110/preflight-r6-report.md`
 - 原型：`prototype/v3/`
 
 ## 3. 风险 / 勿做
@@ -30,10 +31,10 @@
 - **勿**接真实支付（`RP-001`）或做国内去标识/假图对抗（`RP-002`）。
 - **勿**实现四桶/订阅/结转/Chrome/对公入账/拒付自动冻结（已裁决不做）。
 - **勿**把节点切流 / 72h 观察 / M0 总体验收虚标为已通过；节点为资源阻塞（WBS=`BLOCKED`+reason），须在 **MVP 退出前**补齐。
-- **勿**恢复「规格唯一预绑 / 仅绑预设出图」。
-- **勿**仅为复制最终 SHA / Owner 审计开始记录追加提交。
+- **勿**在 Day0 / R6 盘点未通过前宣称业务开工或 T-002 完成。
+- **勿**读取/提交仓内密文；凭据只读同级 `../生产物料/`（当前同级目录缺失）。
 
 ## 4. 下一步
 
-1. Collaborator 聚合交付 #108 第2轮4项，在确认开发机对**冻结 tip** 专项验证并 PR 评论留证。
-2. Owner 复审合入后，再派下一 `codex-ready`；节点采购/切流不阻塞非节点 M1 底座开工。
+1. Collaborator 完成 #110 只读盘点与隔离测试留证并开 PR。
+2. Owner 审计合入后，再派 T-002 / FR-002 实现切片；先处理全量 pytest 存量失败再改后端。
