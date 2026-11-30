@@ -1,24 +1,33 @@
-# 蜜獾原图 v2 · 检查点
+# 蜜獾原图 V3 · 检查点
 
-> 职责：**可核实状态**。约束见 `anchor.md`；下一步见 `progress.yaml`。
+> 职责：**可核实状态**。约束见 `anchor.md`；阶段与 Todo 见 V3 路线图 / MVP 规划；协作见 `AGENTS.md`。
 
 ## §0 最小集
 
 | 字段 | 当前值 |
 | --- | --- |
-| updated | 2026-11-20 CST |
-| origin/main | `d8870f1` |
-| 工作区分支 | `cursor/prod-gap-4pack-9973` |
-| 工单 | `REALPHOTOS-PROD-GAP-4PACK-2026-11-20` |
-| W1 | PASS 生产启用 `duty=import` Base `http://47.85.47.252`；asset 138/139 |
-| W2 | PASS 代码（缺 name 提示 + failed[]）；生产 API 已复核缺 name |
-| W3-A | PASS 代码（queueSummary + 等待文案）；待发版 |
-| W3-B | 未授权，跳过 |
-| W4 | PASS 代码（策略摘要只读）；待发版 |
-| production_billing | false |
-| 证据 | `docs/mihuanyuantu-v2/input/REALPHOTOS-PROD-GAP-4PACK-e2e-2026-11-20.txt` |
-| 下一步 | PR #94 → 非作者 Owner squash → 管理员确认发前后端 |
+| updated | 2026-11-30 |
+| 产品世代 | **V3** |
+| origin/main | `d626fe2`（以本机为准） |
+| 工作区分支 | `cursor/v3-constitution-9973` |
+| 工单 | ND 全量裁决已落档；PRD/锚点已同步总积分与生态边界；审计收尾中；**未 commit** |
+| 文档基线 | `docs/v3_prd_v1_0.md` **v1.1**；ND 清单 **v1.2** |
+| 原型状态 | `prototype/v3/` 可运行参考（价目已采纳为合同） |
+| 实现开工 | **否**（待拆单） |
+| production_billing | false（`RP-001`） |
+| ND 状态 | **ND-001～008 + ADR-WHITEBG 全部 RESOLVED** |
+| 下一步 | 拆 M1 实现工单（总积分账本；价目/单批200/冷启动N=10） |
 
-## §1 生产机快照（承接 S7）
+## §1 证据指针
 
-见历史 S7 checkpoint；本包仅改 import 合同启用状态，未改 PASS_SCORE / 收费 / worker 并发。
+| 项 | 路径 |
+| --- | --- |
+| PRD | `docs/v3_prd_v1_0.md` |
+| ND | `docs/蜜獾原图-v3-待裁决清单-v1.0.md` |
+| 架构 | `docs/蜜獾原图-v3-项目架构图-v1.0.md` |
+| 路线图 / MVP | `docs/蜜獾原图-v3-开发路线图-v1.0.md` · `docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md` |
+| 原型 | `prototype/v3/` |
+
+## §2 尚未发生
+
+- 无 V3 实现 PR 合入；无 M0/M1 端测包；无 `v3.*` Tag；文档变更尚未 commit/push  

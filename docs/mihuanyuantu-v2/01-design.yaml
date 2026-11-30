@@ -74,7 +74,7 @@ knowledge_assets:
     - "scopes 落库=能力名；匹配前先映射路径白名单"
   prompts_or_commands: []
   evidence_links:
-    - ../蜜獾原图-v2-项目架构-v1.0.md
+    - ../v2/蜜獾原图-v2-项目架构-v1.0.md
     - ../../prototype/README.md
   update_wiki:
     - "更新 Design outcomes（架构 1.6）"
@@ -86,7 +86,7 @@ prototype_image_request:
 system_flow_diagram:
   required: true
   note: "架构 §5.5 Mermaid：登录/API Key→入库→【冻结+入队】→处理→结算/释放→下载；充值人工确认"
-  path: ../蜜獾原图-v2-项目架构-v1.0.md
+  path: ../v2/蜜獾原图-v2-项目架构-v1.0.md
   sections: ["5.4", "5.5", "10.2", "10.3", "10.4"]
 
 product_design:

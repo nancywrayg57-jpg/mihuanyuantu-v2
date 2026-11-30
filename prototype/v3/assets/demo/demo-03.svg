@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1f2a44"/>
+  <rect x="96" y="72" width="320" height="368" rx="8" fill="#9eb6d4"/>
+  <rect x="128" y="110" width="256" height="220" rx="4" fill="#ffffff" opacity="0.18"/>
+  <text x="256" y="400" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="22" fill="#111827">SKU-AMZ-1002</text>
+  <text x="256" y="430" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" fill="#374151">SOURCE</text>
+  <text x="256" y="40" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="14" fill="#6b7280">demo-03</text>
+</svg>

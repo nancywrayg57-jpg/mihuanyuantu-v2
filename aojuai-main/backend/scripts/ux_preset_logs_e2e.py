@@ -19,7 +19,7 @@ LOG = Path("/tmp/ux-preset-logs-e2e.log")
 REPO = Path(__file__).resolve().parents[3]
 API = "http://127.0.0.1:38000"
 FE = "http://127.0.0.1:3000"
-LEGACY_DIR = REPO / "输入材料/旧版可复用模块/02_设备参数/按旧分类"
+LEGACY_DIR = REPO / "docs/archive/v2-输入材料/旧版可复用模块/02_设备参数/按旧分类"
 
 
 def note(msg: str) -> None:

@@ -1,6 +1,6 @@
 # 旧模块对照笔记（只读 · W0）
 
-对照源：`输入材料/旧版可复用模块/01_源码参考/原样快照/server/`（见同目录 `*-legacy-snapshot-sha256.json`）。  
+对照源：`docs/archive/v2-输入材料/旧版可复用模块/01_源码参考/原样快照/server/`（见同目录 `*-legacy-snapshot-sha256.json`）。  
 旧 GitHub `gzhbs/mihuanyuantu.git`：本机未检出；不以远程未验证 commit 为准。
 
 ## 参数表（定性 → v3 映射）

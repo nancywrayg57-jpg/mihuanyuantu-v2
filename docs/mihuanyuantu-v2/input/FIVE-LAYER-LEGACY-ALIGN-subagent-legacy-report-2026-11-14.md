@@ -5,7 +5,7 @@
 
 - 旧仓：`/home/hbs/hbs-projects/_refs/mihuanyuantu`
 - HEAD：`4a3f2ade0532cab1cd69f01b0b00cdce5c78c5e7`（`4a3f2ad docs(governance): 完整重命名 Codex工程文件.md → Codex工程经验.md`）
-- 快照：`输入材料/旧版可复用模块/01_源码参考/原样快照/server`
+- 快照：`docs/archive/v2-输入材料/旧版可复用模块/01_源码参考/原样快照/server`
 - 既有冲突账本（只读，本报告不删改其结论）：`docs/mihuanyuantu-v2/input/FIVE-LAYER-LEGACY-ALIGN-research-conflicts-2026-11-14.md`
 - 对照用的现行实现（仅用于「是否已经移植 / 杠杆是否还空着」，不是旧仓事实）：`aojuai-main/backend/app/capabilities/realphotos/services/five_layer.py`（`PIPELINE_VERSION = "s2-five-layer-3"`）
 

@@ -1,36 +1,35 @@
-# 蜜獾原图 v2 文档
+# 蜜獾原图文档
 
-现行合同以本目录根文件与 `architecture_decisions/` 为准。被替代的 PRD、原型交接和增量 ADR 在 [`archive/`](archive/README.md)。
+当前主线：**v3**。v2 合同已冻结归档到 [`v2/`](v2/README.md)。
 
-## 现行入口
-
-| 文档 | 用途 |
-|---|---|
-| [PRD v2.0](蜜獾原图-v2-PRD-v2.0.md) | 产品需求；document_version **2.10**（FR-033；§7 含订单客服 A） |
-| [待决策清单](蜜獾原图-v2-待决策清单-v1.0.md) | ND 裁决（**1.30**）；与 PRD 冲突时以现行 PRD 为准 |
-| [Gemini Vision 检测与自动重做](蜜獾原图-v2-Gemini-Vision检测与自动重做方案-v1.0.md) | 生产检测与 FR-026 合同 |
-| [项目架构](蜜獾原图-v2-项目架构-v1.0.md) | 目标实现设计 **1.7**（LocalDisk 措辞消歧；能力名 scope 映射；1.6 表/流转/RBAC/双 Token）；尚未证明已上线 |
-| [生产物料清单](蜜獾原图-v2-生产物料清单-v1.0.md) | 开发机 VM、生产拓扑与上线阻塞项 |
-| [AidevOps 工作区](mihuanyuantu-v2/progress.yaml) | grill-me 确认后的首期阶段与进度文件 |
-| [Agent 开发指令](mihuanyuantu-v2/DEV_INSTRUCTIONS.md) | 阶段划分与依据路径；引用根目录职责文件 |
-| [移交 handoff](../handoff.md) | 仓库根；新会话一分钟接手 |
-| [约束锚点 anchor](../anchor.md) | 仓库根；现行业务/实现边界条目 |
-| [检查点 checkpoint](../checkpoint.md) | 仓库根；可核实状态；非发布说明 |
-| [HTML 原型](../prototype/README.md) | 离线交互原型；不等于后端已实现 |
-
-## 现行裁决
+## v3 现行入口
 
 | 文档 | 用途 |
 |---|---|
-| [grill-me 逻辑架构裁决](architecture_decisions/蜜獾原图-v2-grill-me逻辑架构裁决-2026-11-04.md) | 2026-11-04 LocalDisk / 首期 / 积分与角色 |
-| [grill-me 文档基线收口](architecture_decisions/蜜獾原图-v2-grill-me文档基线收口-2026-11-05.md) | 2026-11-05：能力名 scopes、PRD §7 订单客服 A、OSS 残句、冻结 S0 |
-| [继续使用 Gemini Vision](architecture_decisions/蜜獾原图-v2-继续使用Gemini-Vision最终检测-2026-11-02.md) | 2026-11-02 生产检测器确认 |
-| [自动重做与统一生成历史](architecture_decisions/蜜獾原图-v2-自动重做与统一生成历史裁决-2026-10-25.md) | FR-026 / 历史页确认 |
-| [设备预设原型导入](architecture_decisions/蜜獾原图-v2-设备预设原型导入裁决-2026-10-25.md) | 405 条预设导入口径 |
-| [架构设计裁决](architecture_decisions/蜜獾原图-v2-架构设计裁决与交接-2026-10-23.md) | 经济起步与实现边界 |
-| [审计整改裁决](architecture_decisions/蜜獾原图-v2-审计整改裁决-2026-10-23.md) | PRD 审计后有效裁决 |
-| [生产物料编制口径](architecture_decisions/蜜獾原图-v2-生产物料清单编制口径-2026-10-23.md) | 物料口径演进结论 |
-| [旧版复用材料提取](architecture_decisions/蜜獾原图-v2-旧版复用材料提取交接-2026-10-23.md) | 405 条预设等提取范围 |
-| [本地仓库整理](architecture_decisions/蜜獾原图-v2-本地仓库整理-2026-10-24.md) | Git 忽略与行尾约定 |
+| [V3 PRD](v3_prd_v1_0.md) | 产品需求（regulated） |
+| [V3 任务清单](蜜獾原图V3-任务清单-v1.0.csv) | 开发任务表 |
+| [V3 开发路线图](蜜獾原图-v3-开发路线图-v1.0.md) | 里程碑与节奏 |
+| [V3 MVP 详细开发规划](蜜獾原图-v3-MVP详细开发规划-v1.0.md) | MVP 拆解 |
+| [V3 待裁决清单](蜜獾原图-v3-待裁决清单-v1.0.md) | ND-001～008 |
+| [V3 技术栈选型](蜜獾原图-v3-技术栈选型-v1.0.md) | 技术选型 |
+| [V3 项目架构图](蜜獾原图-v3-项目架构图-v1.0.md) | 架构示意 |
+| [V3 生产物料清单](蜜獾原图-v3-生产物料清单-v1.0.md) | 采购/注册物料（无密钥） |
+| [HTML 原型](../prototype/README.md) | 离线交互原型；v3 见 `prototype/v3/` |
+| [移交 handoff](../handoff.md) · [anchor](../anchor.md) · [checkpoint](../checkpoint.md) | 仓库根职责文件 |
 
-原始输入在仓库根目录 `输入材料/`；生产凭据在**与仓库同级**的 `生产物料/`（例：`../生产物料/`，禁止入库）。改原型主脚本后执行 `node prototype/sync-inline.js`。
+机密台账：`生产物料/蜜獾原图v3-生产物料.md`（禁止入库）。
+
+## v2 冻结基线与归档
+
+| 位置 | 说明 |
+|---|---|
+| [`v2/`](v2/README.md) | v2 正式 PRD / 架构 / 物料清单等基线（只读） |
+| [`mihuanyuantu-v2/`](mihuanyuantu-v2/) | v2 AidevOps 工作区与 `DEV_INSTRUCTIONS.md` |
+| [`architecture_decisions/蜜獾原图-v2-*.md`](architecture_decisions/) | v2 ADR |
+| [`archive/`](archive/README.md) | 被替代的 v2 文档、原型交接、复盘、输入材料 |
+
+## 约定
+
+- 产品行为：v3 听 v3 PRD；对照存量时可读 `v2/`，冲突以 v3 与 `AGENTS.md` 为准。  
+- 原始输入已迁至 `archive/v2-输入材料/`（根目录 `输入材料/README.md` 为跳转 stub）。  
+- 生产凭据在仓内 `生产物料/`（gitignore）或与仓库同级的 `../生产物料/`；v2 机密见 `生产物料/v2/`。

@@ -24,7 +24,7 @@ formal_provider_change: NONE
 - 自动重做：用户开关默认关闭；追加 1—5 次（默认 1）；阈值 0—100（默认 70）；`total_score < chain.score_threshold` 触发，等于阈值不触发；该条件独立于 75 基线（PRD FR-026）
 - 计费：每张成功图片 10 积分；自动轮次不叠加；未通过不收费
 
-方案正文见 [`蜜獾原图-v2-Gemini-Vision检测与自动重做方案-v1.0.md`](../蜜獾原图-v2-Gemini-Vision检测与自动重做方案-v1.0.md)。PRD v2.2 将 FR-018 / FR-026 从「冻结沿用」改为生产确认。
+方案正文见 [`蜜獾原图-v2-Gemini-Vision检测与自动重做方案-v1.0.md`](../v2/蜜獾原图-v2-Gemini-Vision检测与自动重做方案-v1.0.md)。PRD v2.2 将 FR-018 / FR-026 从「冻结沿用」改为生产确认。
 
 ## 研究材料如何看待
 

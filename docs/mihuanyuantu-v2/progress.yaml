@@ -4,7 +4,7 @@ run_mode: delivery
 current_phase: delivery
 active_capability: delivery-planner
 feature_slug: mihuanyuantu-v2
-source_prd: ../蜜獾原图-v2-PRD-v2.0.md
+source_prd: ../v2/蜜獾原图-v2-PRD-v2.0.md
 grill_session: confirmed_2026-11-04
 grill_round2: confirmed_2026-11-05
 autonomous_stages: "S0-S6"
@@ -501,7 +501,7 @@ phase_gates:
     file: 01-design.yaml
     status: confirmed_architecture_delta
     evidence:
-      - ../蜜獾原图-v2-项目架构-v1.0.md
+      - ../v2/蜜獾原图-v2-项目架构-v1.0.md
       - ../architecture_decisions/蜜獾原图-v2-grill-me文档基线收口-2026-11-05.md
   delivery:
     file: 02-delivery.yaml
@@ -533,9 +533,9 @@ evidence_pointers:
   anchor: ../../anchor.md
   checkpoint: ../../checkpoint.md
   agents_md: ../../AGENTS.md
-  baseline_prd: ../蜜獾原图-v2-PRD-v2.0.md
-  baseline_architecture: ../蜜獾原图-v2-项目架构-v1.0.md
-  materials: ../蜜獾原图-v2-生产物料清单-v1.0.md
+  baseline_prd: ../v2/蜜獾原图-v2-PRD-v2.0.md
+  baseline_architecture: ../v2/蜜獾原图-v2-项目架构-v1.0.md
+  materials: ../v2/蜜獾原图-v2-生产物料清单-v1.0.md
   prototype: ../../prototype/README.md
   grill_adr: ../architecture_decisions/蜜獾原图-v2-grill-me逻辑架构裁决-2026-11-04.md
   grill_adr_round2: ../architecture_decisions/蜜獾原图-v2-grill-me文档基线收口-2026-11-05.md
@@ -682,7 +682,7 @@ next_action:
     audit_main: pass
     browser_visual: not_run_no_node_modules
     secrets_store: ".secrets/ (gitignored); not committed"
-    material_path: "/home/hbs/hbs-projects/mihuanyuantu-v2/生产物料/蜜獾原图v2-生产物料.md"
+    material_path: "/home/hbs/hbs-projects/mihuanyuantu-v2/生产物料/v2/蜜獾原图v2-生产物料.md"
     migration_note: "realphotos_0005 for platform settings + detection pass_score_threshold"
   prior_pr_audit_remain: "https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/50"
   prior_branch: cursor/remain-gap-w3w4-9973

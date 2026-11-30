@@ -1,7 +1,7 @@
 # 旧版设备预设 `legacy_parameters` 字段对照表（55 键）
 
 工单：`PRESET-BULK-IMPORT-2026-11-07` · B3  
-权威来源：`输入材料/旧版可复用模块/02_设备参数/按旧分类/*.json`  
+权威来源：`docs/archive/v2-输入材料/旧版可复用模块/02_设备参数/按旧分类/*.json`  
 落点规则：除 `excluded` 外，**禁止读了不保存**；每条激活快照必须含完整 `legacyParameters` 原样副本。
 
 | 键 | 落点 | 说明 |
