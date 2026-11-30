@@ -1,0 +1,4 @@
+dev: coding host 192.168.89.128; tools node22+pnpm9.15.9+psql19 client verified 2026-12-01T04:13:30+08:00
+staging-audit: intent only; no instance verified
+prod: inventory/bleed-stop intent only; not connected
+credentials_sibling_../生产物料: exists=False status=BLOCKED_if_false

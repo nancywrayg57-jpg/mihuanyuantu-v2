@@ -1,0 +1,115 @@
+CMD: pnpm test
+START=2026-12-01T04:12:36+08:00
+
+> aojuai-shadcn-frontend@0.0.0 test /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/frontend
+> node --experimental-test-isolation=none --test "tests/*.test.mjs"
+
+TAP version 13
+# Subtest: tests/module-routing.test.mjs
+not ok 1 - tests/module-routing.test.mjs
+  ---
+  duration_ms: 5.673987
+  type: 'test'
+  error: 'Unknown file extension ".ts" for /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/frontend/src/lib/module-routing.ts'
+  code: 'ERR_UNKNOWN_FILE_EXTENSION'
+  name: 'TypeError'
+  stack: |-
+    Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+    defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+    defaultLoad (node:internal/modules/esm/load:98:16)
+    ModuleLoader.load (node:internal/modules/esm/loader:815:12)
+    ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:594:31)
+    #createModuleJob (node:internal/modules/esm/loader:624:36)
+    #getJobFromResolveResult (node:internal/modules/esm/loader:343:34)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:311:41)
+  ...
+# Subtest: tests/public-site-routing.test.mjs
+not ok 2 - tests/public-site-routing.test.mjs
+  ---
+  duration_ms: 0.630335
+  type: 'test'
+  error: 'Unknown file extension ".ts" for /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/frontend/src/lib/public-site-routing.ts'
+  code: 'ERR_UNKNOWN_FILE_EXTENSION'
+  name: 'TypeError'
+  stack: |-
+    Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+    defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+    defaultLoad (node:internal/modules/esm/load:98:16)
+    ModuleLoader.load (node:internal/modules/esm/loader:815:12)
+    ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:594:31)
+    #createModuleJob (node:internal/modules/esm/loader:624:36)
+    #getJobFromResolveResult (node:internal/modules/esm/loader:343:34)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:311:41)
+  ...
+# Subtest: A2 extension maps JPEG/PNG content types
+ok 3 - A2 extension maps JPEG/PNG content types
+  ---
+  duration_ms: 0.727266
+  type: 'test'
+  ...
+# Subtest: A2 collision suffixes use _2/_3 without overwriting first
+ok 4 - A2 collision suffixes use _2/_3 without overwriting first
+  ---
+  duration_ms: 0.719835
+  type: 'test'
+  ...
+# Subtest: A2 TypeScript helper remains the library download source of truth
+ok 5 - A2 TypeScript helper remains the library download source of truth
+  ---
+  duration_ms: 28.141737
+  type: 'test'
+  ...
+# Subtest: W2 precheck flags missing name on JSON objects
+ok 6 - W2 precheck flags missing name on JSON objects
+  ---
+  duration_ms: 0.6912
+  type: 'test'
+  ...
+# Subtest: W2 precheck accepts example JSON
+ok 7 - W2 precheck accepts example JSON
+  ---
+  duration_ms: 4.376794
+  type: 'test'
+  ...
+# Subtest: W2 summarize surfaces failed[] index/message without internal codes
+ok 8 - W2 summarize surfaces failed[] index/message without internal codes
+  ---
+  duration_ms: 1.072031
+  type: 'test'
+  ...
+# Subtest: import page hides JSON example by default and has no textarea placeholder
+ok 9 - import page hides JSON example by default and has no textarea placeholder
+  ---
+  duration_ms: 8.859022
+  type: 'test'
+  ...
+# Subtest: W3-A queue wait copy honest empty and estimated range
+ok 10 - W3-A queue wait copy honest empty and estimated range
+  ---
+  duration_ms: 3.024119
+  type: 'test'
+  ...
+# Subtest: W3-B wait copy divides by process concurrency
+ok 11 - W3-B wait copy divides by process concurrency
+  ---
+  duration_ms: 1.279894
+  type: 'test'
+  ...
+# Subtest: sync gate: TypeScript source still exports W2/W3 helpers
+ok 12 - sync gate: TypeScript source still exports W2/W3 helpers
+  ---
+  duration_ms: 7.647962
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 10
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 138.925816
+ ELIFECYCLE  Test failed. See above for more details.
+EXIT_TEST=1
+END=2026-12-01T04:12:38+08:00

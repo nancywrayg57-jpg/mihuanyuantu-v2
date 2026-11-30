@@ -1,0 +1,19 @@
+DATE=2026-12-01T04:10:23+08:00
+HOST=hbs-VMware-Virtual-Platform IP=192.168.89.128 USER=hbs
+node=v22.22.1
+which_node=/usr/bin/node
+pnpm=Command 'pnpm' not found, did you mean:
+  command 'npm' from deb npm (9.2.0~ds3-1)
+Try: sudo apt install <deb name>
+MISSING
+which_pnpm=
+psql=Command 'psql' not found, but can be installed with:
+sudo apt install postgresql-client-common
+MISSING
+which_psql=
+corepack=0.24.0
+npm=9.2.0
+-rw-rw-r-- 1 hbs hbs   2420 Nov 11 07:37 aojuai-main/frontend/package.json
+-rw-rw-r-- 1 hbs hbs 206047 Nov  5 09:12 aojuai-main/frontend/pnpm-lock.yaml
+3701c6c47a479ea219ff55ca0e9953eeb29f779b7a640c66f9838bc77134d0c7  aojuai-main/frontend/package.json
+13546b39c7d8268a0d63edccc72de55e243c57829f7b32b440b996a724f850cc  aojuai-main/frontend/pnpm-lock.yaml
