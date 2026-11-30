@@ -22,8 +22,9 @@ For unrelated small coding questions, answer normally without forcing the full A
 1. `handoff.md` — 一分钟接手与风险  
 2. `anchor.md` — V3 约束锚点（快查，非合同正文）  
 3. `checkpoint.md` — 可核实状态与下一步  
-4. `AGENTS.md`（本文件）— 协作宪法与红线  
-5. `docs/v3_prd_v1_0.md` — 现行产品合同（行为与编号权威）
+4. `agent-worklog.md` — AI 自动化执行过程台账（过程证据；不改写合同）  
+5. `AGENTS.md`（本文件）— 协作宪法与红线  
+6. `docs/v3_prd_v1_0.md` — 现行产品合同（行为与编号权威）
 
 未完成以上阅读不得声称「已对齐 V3 基线」。按任务需要再打开 §0.2 中的专项文件；**不得**用专项文件覆盖 PRD / 待裁决清单的编号语义。
 
@@ -32,6 +33,7 @@ For unrelated small coding questions, answer normally without forcing the full A
 | 文件 | 职责 | 何时读 |
 |------|------|--------|
 | `docs/v3_prd_v1_0.md` | 产品合同：FR/US/AC/PG/NFR/RP；页面目录以附录 A 为准 | 每轮必读；改需求/验收时精读相关章 |
+| `agent-worklog.md` | AI 执行过程台账（只追加）；不改写 PRD/ND | 每轮必读；领取/验证/PR/返修时追加 |
 | `docs/蜜獾原图-v3-待裁决清单-v1.0.md` | **ND-001～ND-008 权威定义**；未裁决禁止可写实现 | 碰支付/生态/结转/调账/迁移/驻留/生图导航前 |
 | `docs/蜜獾原图-v3-开发路线图-v1.0.md` | R1–R4 / M0–M4 价值顺序、范围内外、退出证据 | 排期、拒做范围、里程碑门禁 |
 | `docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md` | R1=M0+M1 可勾选 Todo（`MVP-x.y` / `T-00x`） | 实现与返修对照清单 |
@@ -62,7 +64,7 @@ For unrelated small coding questions, answer normally without forcing the full A
 2. 「先看」「给建议」「先审计」「整理文档」不等于授权改无关代码或清空业务数据；实现与部署按编码指令推进。  
 3. 产品行为以 `docs/v3_prd_v1_0.md` 为准；落地结构以 V3 架构/技术栈为准；阶段与退出以 V3 路线图 + MVP 规划为准。  
 4. **硬红线（不可口头豁免）**：`RP-001` 原型期不接真实支付；`RP-002` 禁止国内去标识 / 虚假实拍对抗。  
-5. **ND 纪律**：`ND-001`～`ND-008` 未书面裁决前，对应模块仅只读占位或显式拒绝（`HTTP 403/501`）；白底租户默认开关走 `ADR-WHITEBG`，**禁止占用 `ND-006`**。  
+5. **ND 纪律**：`ND-001`～`ND-008` 未书面裁决前，对应模块仅只读占位或显式拒绝（`HTTP 403/501`）；白底**账号级**默认偏好走 `ADR-WHITEBG`（不设租户强制全局开关），**禁止占用 `ND-006`**。  
 6. 代码演进底座为既有 `aojuai`（`aojuai-main/backend`、`aojuai-main/frontend`）；**禁止**为赶工期换语言/框架重写。  
 7. 未经要求不抢跑路线图「明确不做」项（如 M1 真 Pro/MAX、真 Shopify/Chrome 商店包、生产真付、全量 v2 迁移当退出条件等）。
 
@@ -79,7 +81,7 @@ For unrelated small coding questions, answer normally without forcing the full A
 
 - 不提交真实 `.env`、API Key、口令、私钥；密钥与生产凭据只读**与仓库同级**的 `生产物料/`（例：`../生产物料/`），**禁止入库**；缺文件时向管理员索取。  
 - 不清空用户或租户业务数据来「修好」演示；不把种子数据包装成真实客户数据。  
-- 积分流水冻结 / 消费 / 释放分路径；禁止用单一模糊状态替代四桶账本语义。  
+- 积分流水冻结 / 消费 / 释放分路径（`RESERVED` / `CONSUMED` / `RELEASED`）；禁止用单一模糊状态替代上述分路径；**无四桶**（`ND-006`）。  
 - 图片经受控网关或预签名短链访问；不暴露 LocalDisk 裸路径。
 
 ## 4. UI 规则

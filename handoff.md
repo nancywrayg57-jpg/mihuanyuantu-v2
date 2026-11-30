@@ -1,34 +1,36 @@
 # 蜜獾原图 V3 · 新会话移交
 
 > 职责：新会话**一分钟摘要与风险**。状态权威以根目录 `checkpoint.md` 为准；阶段 Todo 以 MVP 规划 / 路线图为准。  
-> **每轮必读顺序**：`handoff.md` → `anchor.md` → `checkpoint.md` → `AGENTS.md` → `docs/v3_prd_v1_0.md`。
+> **每轮必读顺序**：`handoff.md` → `anchor.md` → `checkpoint.md` → `agent-worklog.md` → `AGENTS.md` → `docs/v3_prd_v1_0.md`。
 
 ## 1. 一分钟接手
 
 | 项 | 值 |
 | --- | --- |
 | 世代 | **V3** |
-| 当前工单 | ND-001～008 + ADR-WHITEBG **已全部 RESOLVED**；PRD/锚点已回写总积分模型；冲突审计已完成；**未 commit/push** |
-| 合同要点 | 总积分+充值包（原型价目）；单批默认 200 可配；无结转/四桶/弹性/对公/拒付冻结；冷启动 N 点（默认 10）；Chrome 不做；国内单区；账号级跳过白底 |
-| 分支 | `cursor/v3-constitution-9973` |
+| 当前工单 | Issue **#108**（Collaborator `@xtzhou247`）：统一总积分 + 账号级白底偏好 + 节点任务延后至 MVP 退出前 + 台账/CI 门禁 |
+| 合同要点 | 总积分+充值包（原型价目）；单批默认 200 可配；无结转/四桶/弹性/对公/拒付冻结；冷启动 N 点（默认 10）；Chrome 不做；国内单区；账号级跳过白底（`ADR-WHITEBG`） |
+| 分支 | `cursor/v3-baseline-align-9973`（base=`origin/main`=`aa13192`，PR #107 已合入） |
 | 目标仓库 | `https://github.com/nancywrayg57-jpg/mihuanyuantu-v2.git` |
 | Collaborator | `@xtzhou247` |
 | Owner | `@nancywrayg57-jpg`；远端 Codex 代行 |
-| 下一步 | 完成冲突审计 → 按 MVP 拆 M1 实现工单 |
+| 下一步 | 完成 #108 PR → Owner 审计；通过后再派 M0 非节点（T-002 / R6+TOTP） |
 
 ## 2. 证据指针
 
 - PRD：`docs/v3_prd_v1_0.md`（v1.1）  
 - ND：`docs/蜜獾原图-v3-待裁决清单-v1.0.md`（v1.2，全量 RESOLVED）  
+- 台账：`agent-worklog.md`  
 - 原型：`prototype/v3/`  
 
 ## 3. 风险 / 勿做
 
 - **勿**接真实支付（`RP-001`）或做国内去标识/假图对抗（`RP-002`）。  
 - **勿**实现四桶/订阅/结转/Chrome/对公入账/拒付自动冻结（已裁决不做）。  
+- **勿**把节点切流 / 72h 观察 / M0 总体验收虚标为已通过；节点为资源阻塞，须在 **MVP 退出前**补齐。  
 - **勿**恢复「规格唯一预绑 / 仅绑预设出图」。  
 
 ## 4. 下一步
 
-1. Owner/Codex 按 MVP 拆 M1 实现 Issue（总积分账本 + 沙箱充值包）。  
-2. 实现侧勿建四桶/订阅/Chrome/对公路径。  
+1. Collaborator 交付 #108（文档/CI 基线）并完成开发机专项验证留证。  
+2. Owner 审计合入后，再派 M0 非节点安全项；节点采购/切流不阻塞非节点 M1 底座开工。  

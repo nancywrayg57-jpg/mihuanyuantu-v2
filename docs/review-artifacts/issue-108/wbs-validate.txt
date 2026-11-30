@@ -1,0 +1,5 @@
+row_count 31
+unique_ids True count 31
+duplicates []
+errors none
+exit 0
