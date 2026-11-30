@@ -165,4 +165,3 @@
 - **证据**：见即将提交的 diff；`run_verify.py` 将在 tip 上重跑。
 - **结果**：`doing`
 - **下一步**：commit → tip 验证 → PR 评论归档 → waiting_owner。
-
