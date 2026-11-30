@@ -1,6 +1,6 @@
 # R6 / Auth Inventory · Issue #110 · MVP-1.7（只读源码盘点）
 
-**Scope:** `FR-002` / `T-002` prep · branch `cursor/v3-preflight-r6-audit-9973` · **no code changes · no secrets printed · no runtime claims**  
+**Scope:** `FR-002` / `T-002` prep · branch `cursor/v3-preflight-r6-audit-9973` · **no code changes · no secrets printed · no runtime claims**
 **Note on `RP-003`:** In `docs/v3_prd_v1_0.md`, `FR-002` lists `RP-003` as related constraint; `RP-003` itself is subaccount tier/quota enforcement, not seed/TOTP. This inventory focuses on FR-002 auth acceptance rows.
 
 ---
@@ -133,16 +133,16 @@ Legend: **已有源码** / **已有测试** / **运行证实** / **缺口** — 
 
 **Do not implement here.** Suggested order for a future T-002 issue:
 
-1. **MVP-1.8 seed revoke gate (smallest P0)**  
-   - Detect known seed credential hashes / username allowlist (`S0_ACCOUNTS` + `DEFAULT_PASSWORD` constant) on realphotos login (and optionally refuse bootstrap-created accounts until rotated).  
-   - Return **`403` + `SEED_CREDENTIAL_REVOKED`**.  
+1. **MVP-1.8 seed revoke gate (smallest P0)**
+   - Detect known seed credential hashes / username allowlist (`S0_ACCOUNTS` + `DEFAULT_PASSWORD` constant) on realphotos login (and optionally refuse bootstrap-created accounts until rotated).
+   - Return **`403` + `SEED_CREDENTIAL_REVOKED`**.
    - Impact: `auth_service.py` / `api/auth.py`; tests in `tests/security/`; e2e scripts that login with `DEFAULT_PASSWORD` must switch to rotated fixtures.
 
-2. **Align lockout contract if needed**  
+2. **Align lockout contract if needed**
    - Realphotos already 5/15; document that base path is 5/30 and remains blocked for `rp_*`. Optional: unify base lock to 15 for consistency (out of FR-002 critical path if RP roles stay captcha-only).
 
-3. **MVP-1.9 TOTP for platform admins**  
-   - Add User (or separate table) TOTP secret/enabled/recovery fields; enroll API; login `totp_code` for admin roles; dependency on admin **write** routes → `403 RBAC_OR_2FA_REQUIRED`.  
+3. **MVP-1.9 TOTP for platform admins**
+   - Add User (or separate table) TOTP secret/enabled/recovery fields; enroll API; login `totp_code` for admin roles; dependency on admin **write** routes → `403 RBAC_OR_2FA_REQUIRED`.
    - Impact: `users/models`, migration, `auth_service`/`deps` or new `require_admin_2fa`, `api/s6.py` + wallet adjust paths, new tests, ops runbook (E09).
 
 4. **MVP-1.11** close `allow_dev_captcha` in production (already forced off when `ENV=production` in `constants.py:124–128`) + audit events for revoke/2FA.
