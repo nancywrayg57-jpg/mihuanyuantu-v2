@@ -1,0 +1,22 @@
+CMD_META
+  suite=full
+  cwd=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend
+  interpreter=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python
+  tmp_root=/tmp/issue112-iso-20261130T142913-full
+  db_path=/tmp/issue112-iso-20261130T142913-full/aoju-issue112.sqlite
+  DATABASE_URL_OVERRIDE=explicit_empty
+  DB_DRIVER=sqlite
+  SQLITE_PATH=task_temp_file
+  GEMINI_MODEL=gemini-3.1-pro-preview (test process only)
+  config_note=app/core/config.py:57-63 env_file backend/.env; :196-215 override precedes driver/path
+  fixture_note=tests/conftest.py:39-65 bootstrap_sqlite_schema on settings.IS_SQLITE
+CMD: isolation child assert
+CHILD_ASSERT override_empty=True IS_SQLITE=True scheme=sqlite+aiosqlite contains_expected_path=True gemini='gemini-3.1-pro-preview' gemini_is_source_default=True
+
+EXIT_ISOLATION=0
+CMD: /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python -m pytest -q --tb=short
+START 2026-11-30T14:29:14-0500
+END 2026-11-30T14:39:16-0500
+EXIT_PYTEST=0
+LOG=docs/review-artifacts/issue-112/pytest-full-isolated.txt
+db_exists_after=True db_size=1425408

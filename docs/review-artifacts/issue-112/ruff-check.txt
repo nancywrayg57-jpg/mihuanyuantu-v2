@@ -1,0 +1,6 @@
+tmp_root=/tmp/issue112-iso-20261130T141854-ruff
+NOTE: ruff does not open DB; isolation env still set for process parity
+CMD=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python -m ruff check .
+[1;32mAll checks passed![0m
+
+EXIT=0

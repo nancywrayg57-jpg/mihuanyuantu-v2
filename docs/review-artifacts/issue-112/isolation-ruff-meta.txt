@@ -1,0 +1,14 @@
+CMD_META
+  suite=ruff
+  cwd=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend
+  interpreter=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python
+  tmp_root=/tmp/issue112-iso-20261130T141854-ruff
+  db_path=/tmp/issue112-iso-20261130T141854-ruff/aoju-issue112.sqlite
+  DATABASE_URL_OVERRIDE=explicit_empty
+  DB_DRIVER=sqlite
+  SQLITE_PATH=task_temp_file
+  GEMINI_MODEL=gemini-3.1-pro-preview (test process only)
+  config_note=app/core/config.py:57-63 env_file backend/.env; :196-215 override precedes driver/path
+  fixture_note=tests/conftest.py:39-65 bootstrap_sqlite_schema on settings.IS_SQLITE
+CMD: /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python -m ruff check .
+EXIT_RUFF=0
