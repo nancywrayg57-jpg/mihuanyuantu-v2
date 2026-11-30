@@ -109,3 +109,11 @@
 - **证据**：tip SHA=`9efc899ff516fb17ece39ef3c9caa2e768477a12`；作者 xtzhou247（环境变量，未改 git config）
 - **结果**：`done`
 - **下一步**：push + gh pr create；waiting_owner。
+
+### 2026-11-30T23:42:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / pending
+- **动作**：提交并准备开 PR；记录 tip SHA。
+- **范围**：白名单文档/CI/台账/review-artifacts
+- **证据**：tip SHA=`8b3167c20b04e44c890e0be04e3f646be398a727`；作者 xtzhou247（环境变量，未改 git config）
+- **结果**：`done`
+- **下一步**：push + gh pr create；waiting_owner。

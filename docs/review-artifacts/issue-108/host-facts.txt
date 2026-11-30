@@ -4,4 +4,4 @@ checkout=/home/hbs/hbs-projects/mihuanyuantu-v2
 branch=cursor/v3-baseline-align-9973
 head_at_verify_start=aa13192ce02afc2931d951999201b69fd913dd6f
 time=2026-11-30T23:33:27+0800
-final_commit=9efc899ff516fb17ece39ef3c9caa2e768477a12
+final_commit=8b3167c20b04e44c890e0be04e3f646be398a727
