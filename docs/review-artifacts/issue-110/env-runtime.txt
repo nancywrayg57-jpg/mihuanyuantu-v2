@@ -1,0 +1,33 @@
+=== RUNTIME VERSIONS (readonly) ===
+Python 3.14.4
+/usr/bin/python3
+v22.22.1
+Command 'pnpm' not found, did you mean:
+  command 'npm' from deb npm (9.2.0~ds3-1)
+Try: sudo apt install <deb name>
+pnpm: missing
+redis-cli 8.0.5
+Command 'psql' not found, but can be installed with:
+sudo apt install postgresql-client-common
+psql: missing
+backend_venv=Python 3.14.4
+/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python
+=== PROCESS PRESENCE (no config dump) ===
+LISTEN 0      200        127.0.0.1:5432       0.0.0.0:*                                              
+LISTEN 0      511        127.0.0.1:6379       0.0.0.0:*                                              
+LISTEN 0      511            [::1]:6379          [::]:*                                              
+1939 /usr/bin/redis-server 127.0.0.1:6379
+2022 /usr/local/pgsql-16/bin/postgres -D /usr/local/pgsql-16/data
+2051 postgres: checkpointer 
+2052 postgres: background writer 
+=== MATERIALS INDEX (key names only; sibling preferred) ===
+-- path=../生产物料 exists=no
+-- path=生产物料 exists=yes
+-- in-repo gitignored listing (names only):
+蜜獾原图v3-生产物料.md
+v2/蜜獾原图v2-生产物料.md
+v2/README.md
+v3补充物料.md
+realphotos-duty-secrets.json
+-- key-like tokens in materials inventory doc: 
+count 0

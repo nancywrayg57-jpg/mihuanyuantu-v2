@@ -1,0 +1,10 @@
+FULL_LOG=/tmp/issue110-pytest-full.txt (host-local; not committed in full)
+EXIT=1
+RESULT: 1 failed, 1569 passed, 8 skipped, 7 warnings in 637.55s
+FAILED: tests/capabilities/realphotos/test_blocking_fix.py::test_gemini_default_is_local_available_model
+ASSERT: expected gemini-3.1-pro-preview, got gemini-2.5-flash
+NOTE: stock failure recorded only; no code fix in #110
+
+==== short test summary ====
+FAILED tests/capabilities/realphotos/test_blocking_fix.py::test_gemini_default_is_local_available_model
+====== 1 failed, 1569 passed, 8 skipped, 7 warnings in 637.55s (0:10:37) =======

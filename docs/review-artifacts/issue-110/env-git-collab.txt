@@ -1,0 +1,20 @@
+=== TIME ===
+2026-12-01T02:02:57+08:00
+=== HOST ===
+user=hbs
+host=hbs-VMware-Virtual-Platform
+ip=192.168.89.128
+cwd=/home/hbs/hbs-projects/mihuanyuantu-v2
+=== GIT ===
+## cursor/v3-preflight-r6-audit-9973...origin/main
+?? docs/review-artifacts/issue-110/
+00a3fc8667b63af8620fc1f99ba9dff634ef8e44
+origin	https://github.com/nancywrayg57-jpg/mihuanyuantu-v2.git (fetch)
+origin	https://github.com/nancywrayg57-jpg/mihuanyuantu-v2.git (push)
+=== GH AUTH (collaborator identity) ===
+{"id":276638174,"login":"xtzhou247"}
+{"default_branch":"main","permissions":{"admin":false,"maintain":false,"pull":true,"push":true,"triage":true}}
+{"permission":"write","role_name":"write"}
+=== BRANCH PROTECTION (main) ===
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/branches/branch-protection#get-branch-protection","status":"404"}gh: Not Found (HTTP 404)
+{"allow_merge_commit":false,"allow_rebase_merge":false,"allow_squash_merge":true,"delete_branch_on_merge":true}

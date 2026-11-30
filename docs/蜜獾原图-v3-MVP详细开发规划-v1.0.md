@@ -31,11 +31,15 @@ mvp_definition: "PRD §18.1 垂直切片 = R1 = M0(2026-12-03) + M1(2026-12-30)"
 
 - [x] **MVP-0.1** MVP 范围 = Web + Standard + 沙箱；Shopify→M3；Chrome **不做**（`ND-002` RESOLVED）
 - [ ] **MVP-0.2** 确认协作账号：功能分支 `cursor/*-9973`、PR → `main` squash、禁自评自合（`AGENTS.md` §7）
+  - Issue #110 证据：`docs/review-artifacts/issue-110/env-git-collab.txt`；Collaborator=`xtzhou247`/Write；squash-only；建议状态 `CODE_DONE`（待 Owner `ACCEPTED`）
 - [ ] **MVP-0.3** 准备三环境意图：`dev` / `staging-audit` /（prod 仅止血用现网）；密钥只进同级 `生产物料/` 或 Secret Manager，禁止入库
+  - Issue #110 证据：`docs/review-artifacts/issue-110/env-runtime.txt` + `preflight-r6-report.md` §2；同级 `../生产物料/` 缺失 → 建议状态 `BLOCKED`
 - [ ] **MVP-0.4** 拉齐仓库 `main`，记录基线 commit；列出 v2 realphotos 将复用的模块清单（auth、ledger、worker、five_layer、gateway）
+  - Issue #110 证据：基线 `00a3fc8`；盘点 `docs/review-artifacts/issue-110/r6-auth-inventory.md`；建议状态 `CODE_DONE`（待 Owner `ACCEPTED`）
 - [ ] **MVP-0.5** 建立本规划跟踪板（本文件或项目管理工具），状态仅允许：`TODO` / `DOING` / `BLOCKED` / `CODE_DONE` / `CODEX_PASS` / `ACCEPTED`
+  - Issue #110：本条与 Day0 证据表已维护；建议状态 `CODE_DONE`（待 Owner `ACCEPTED`）；**未虚标环境/业务能力完成**
 
-**出口**：前置五项完成前，不宣称「已开 MVP 开发」。
+**出口**：前置五项完成前，不宣称「已开 MVP 开发」。Day0 勾选须有证据且经 Owner 验收后方可 `[x]`。
 
 ---
 

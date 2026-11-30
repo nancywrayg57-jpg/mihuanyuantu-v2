@@ -340,3 +340,57 @@ Next: 聚合修改与台账提交后冻结head、验证并评论；等Owner复�
 - **证据**：本条时刻=2026-12-01T01:42:53+08:00（执行机 Asia/Shanghai）
 - **结果**：`doing`
 - **下一步**：commit → tip 验证 → PR 评论与正文同步 → `waiting_owner`
+
+### 2026-12-01T02:02:30+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 收口归档于 #110 分支；当前工单 #110
+- **动作**：从 main=`00a3fc8` 创建分支 `cursor/v3-preflight-r6-audit-9973`；领取 #110；追加 Owner #108 合入收口原文。
+- **范围**：白名单内开工前置与 R6 只读盘点
+- **证据**：领取评论 https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/110#issuecomment-7287239626 ；本条时刻=2026-12-01T02:02:30+08:00
+- **结果**：`doing`
+- **下一步**：完成报告与隔离测试后开 PR。
+
+#### Owner #108 合入收口原文（来源 PR #109 comment-7287108267；只追加）
+
+### 2026-12-01T01:53:03+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#108 / PR #109
+- **动作**：开始第2轮返修交付复审；返修计数2/3。
+- **范围**：固定head 9c4144b93e63160da75dc2cb68b1fa11e8a7b666。
+- **证据**：已按序读取当前状态/台账/宪法与合同；PR正文和Handoff已同步第2轮；开发机及干净checkout验证评论7286827151绑定相同SHA；当前CI全绿、未解决review thread为0；独立CI/证据复审已启动。
+- **结果**：waiting_owner。
+- **下一步**：复核第2轮4项；不为复制开始记录改变已验证head，Owner审计事实随合入收口/下一单PR归档。
+
+### 2026-12-01T01:54:51+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#108 / PR #109
+- **动作**：结束第2轮交付复审，审计PASS并准备approve/squash。
+- **范围**：固定head 9c4144b93e63160da75dc2cb68b1fa11e8a7b666；本单仅文档/CI。
+- **证据**：主审与独立审查均PASS；4项已闭环。当前head开发机主checkout及干净隔离checkout均exit0、FAILURES=0；PR正文/Handoff一致；时间纠错与完整Owner记录已追加；私密索引不影响干净公开检查。Owner实际diff --check=0、WBS31行唯一且无循环/悬空依赖、MVP稳定ID保留；唯一T-026状态例外为存量。A/D/CI gate成功，B/C按文档路径跳过；无未解决review thread，作者xtzhou247、base main、范围与权限门正确。
+- **结果**：done（审计通过；合入事实待下一记录）。
+- **下一步**：锁定相同head，以Owner非作者身份approve并仅squash merge；合入后验证关闭/远端分支删除、归档证据与Owner收口日志，再仅派下一张最小任务。不得宣称M0/M1实现完成。
+
+### 2026-12-01T01:55:09+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#108 / PR #109
+- **动作**：第2轮返修审计通过后approve并squash merge；完成任务合入收口。
+- **范围**：文档/CI基线；原head 9c4144b93e63160da75dc2cb68b1fa11e8a7b666。
+- **证据**：GitHub mergedBy=nancywrayg57-jpg、mergedAt=2026-11-30T17:55:07Z；squash commit=00a3fc8667b63af8620fc1f99ba9dff634ef8e44。Issue #108于17:55:09Z关闭；远端cursor/v3-baseline-align-9973已删除，Issue/PR已标merged。开发机与干净checkout专项验证证据归档在PR评论7286827151；A/D/CI gate成功；无未解决review thread。未使用admin绕过门禁。
+- **结果**：done（#108已完成；M0/M1业务实现、节点与里程碑验收尚未完成，无Tag/生产部署）。
+- **下一步**：按当前main=00a3fc8继续开工前置与R6只读盘点，先补MVP-0.2～0.5证据与MVP-1.7源码部分；Owner审计/merge日志由下一单PR只追加归档，状态文件随下一单更新。Windows本地main有原有未跟踪路径碰撞，未强行checkout/pull，仅fetch并读取准确远端提交。
+
+### 2026-12-01T01:57:45+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：n/a（下一单待创建）；前置#108 / PR #109已完成
+- **动作**：重读合入后的V3必读文档并刷新下一最小任务。
+- **范围**：MVP-0.2～0.5开工证据；T-002/FR-002前置，MVP-1.7源码与合成测试范围的只读R6盘点。
+- **证据**：main=00a3fc8667b63af8620fc1f99ba9dff634ef8e44；当前MVP-0.2～0.5尚未勾选，禁止在此前宣称业务开工。已定位realphotos/api/auth.py、services/auth_service.py、models/auth_guard.py、seed.py、既有security/test_auth_hardening.py；尚未找到TOTP及V3指定错误码，需由实现方基于准确提交盘点，不把检索当作运行验收。
+- **结果**：done（下一单范围已明确，未实现R6/TOTP业务）。
+- **下一步**：仅派发一张开工前置/R6只读盘点Issue，要求真实开发机证据、隔离测试基线和后续修复切片；节点任务仍等资源，不触碰生产或业务数据。
+
+### 2026-12-01T02:16:50+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#110
+- **动作**：完成开发机取证、ruff/security/全量 pytest（临时 SQLite）、R6 只读盘点与 preflight 报告；准备聚合提交。
+- **范围**：`docs/review-artifacts/issue-110/**`；`handoff.md`/`checkpoint.md`/`agent-worklog.md`；MVP-0.* 证据注释
+- **证据**：security 14 passed；全量 1 failed / 1569 passed（gemini 默认模型存量）；同级生产物料 absent → MVP-0.3 BLOCKED；TOTP 源码缺口
+- **结果**：`doing`
+- **下一步**：一次性提交 → tip 验证 → 开 PR → waiting_owner
