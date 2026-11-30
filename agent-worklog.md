@@ -847,3 +847,158 @@ Next: 聚合补证提交→冻结head→相关开发机专项/评论→同步PR/
   9. PR 准备：聚合后提交；下一步 tip 验证评论。
 - **结果**：`doing`
 - **下一步**：冻结 tip → 专项评论 → waiting_owner。
+
+### 2026-12-01T04:41:37+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#116
+- **动作**：领取开工；分支自 main=`8b66314`。
+- **证据**：领取评论 7291326865；created_at=2026-11-30T20:41:37Z
+- **结果**：`doing`
+
+#### Owner #114 合入收口原文（comment-7291192629）
+
+### 2026-12-01T04:32:45+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#114 / PR #115
+- **动作**：开始第1轮返修交付复审；返修计数1/3。
+- **范围**：固定head 7ac20baaa4c90fd0b6901f8466c80065c24ecd9f；原3组安装证据/环境意图/过程记录。
+- **证据**：新head已成功fetch，实际base/head diff --check=0，6个文档路径变动。最终开发机专项评论7291037267修正前一a33f889的CRLF证据问题；不按已替代评论重复报错或另计轮次。新增客户端事务/版本依据、逐环境计划及事件补录已交付，主审与独立审查复核中。
+- **结果**：waiting_owner。
+- **下一步**：收口原3项并等待当前head CI gate成功；不重装、不连库、不重跑测试，不把工具交付当Day0全验收；不为复制本条改变已验证head。
+
+### 2026-12-01T04:34:16+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#114 / PR #115
+- **动作**：结束第1轮返修复审，主审及独立审查PASS，准备approve/squash。
+- **范围**：固定head 7ac20baaa4c90fd0b6901f8466c80065c24ecd9f；工具准备与环境意图/过程证据。
+- **证据**：原3组已闭环：apt仅新增client/libpq包、pnpm用户前缀与PG16.15元数据/psql19选择依据可核对；逐环境用途/事实/隔离计划/凭据责任明确；逐项事件与补录分清、Owner原文完整。当前准确head开发机评论7291037267、CI run46506874918成功、diff --check=0；版本/PATH与清单锁hash一致、前后端源码未改；作者xtzhou247、base main、范围正确。frozen/typecheck0，pnpm test10pass/2fail/0skip为本单允许保留的真实结果，未重装/连库/重跑测试。
+- **结果**：done（工具准备交付审计通过；前端基线与MVP-0.3凭据/环境缺口仍BLOCKED，非Day0/R6/M0/M1验收）。
+- **下一步**：锁定相同head由Owner非作者approve并squash，核验关闭/远端删分支；下一最小任务只处理前端测试运行基线，不进入业务实现。环境表为意图清单，不新增本单必须创建staging/prod实例的要求。
+
+### 2026-12-01T04:36:19+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#114 / PR #115
+- **动作**：第1轮返修审计通过后approve并squash merge，完成开发机工具准备交付。
+- **范围**：原head 7ac20baaa4c90fd0b6901f8466c80065c24ecd9f；工具安装及Day0意图证据。
+- **证据**：Owner approval review6120075419；GitHub mergedBy=nancywrayg57-jpg、mergedAt=2026-11-30T20:34:30Z；squash commit=8b66314267383d488a5c219fc9687a25629c357f；#114于20:34:33Z关闭，远端cursor/v3-day0-runtime-tools-9973已删除，fetch后origin/main一致。最终head专项评论7291037267、安装/环境/过程证据和CI run46506874918已归档；无未解决review thread，未使用admin绕过门禁。
+- **结果**：done（工具准备交付完成；frozen/typecheck0、pnpm test10pass/2fail/0skip；MVP-0.3凭据/环境与前端基线仍未全就绪，无业务/节点验收、Tag或生产部署）。
+- **下一步**：下一必要PR原样只追加本轮开始/结束/合入3条，同步状态；仅派下一最小前端测试运行基线任务，保持业务未开工。同级物料仍待管理员补放；环境意图不等于新增实际部署要求。
+
+#### Owner #116 派发原文
+
+# 任务承接提示词
+
+你是蜜獾原图V3 Collaborator，GitHub身份必须为@xtzhou247；Owner为@nancywrayg57-jpg。本轮唯一任务：
+https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/116
+
+1. 开发机 hbs@192.168.89.128，工作区 /home/hbs/hbs-projects/mihuanyuantu-v2；凭据仅仓库同级../生产物料/，不输出/入库、不读仓内ignored密文。
+2. gh api user --jq .login必须为xtzhou247，否则停止；检查remote/分支/git status，保护无关改动。fetch成功后从最新main创建cursor/v3-frontend-test-baseline-9973；当前基线8b66314267383d488a5c219fc9687a25629c357f。禁止main开发/直接push/强推，碰撞用隔离checkout，不删除用户文件。
+3. 创建Pursuing Goal：完成Issue #116的前端测试配置诊断、允许脚本修正、开发机最终head验证、文档/台账/提交与PR创建；不设未要求token预算。
+4. 先读aidevops/SKILL.md，再按handoff.md→anchor.md→checkpoint.md→agent-worklog.md→AGENTS.md→docs/v3_prd_v1_0.md顺序；再读本Issue完整body/全部评论、MVP0.*、既有frontend测试/脚本/TS纯函数与原失败日志。大文件局部读取/rg，不盲改。
+5. 领取Issue，codex-ready→codex-in-progress；首次返修0/3，只领取本单。业务实现未开工；同级材料/环境意图缺口仍保留。
+
+下面是本单完整合同：
+
+## 背景与目标
+
+前置#114 / PR #115工具准备已通过主审及独立复审并squash合入main：
+`8b66314267383d488a5c219fc9687a25629c357f`。
+[完整Owner收口](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/115#issuecomment-7291192629)；
+[最终head开发机专项](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/115#issuecomment-7291037267)。
+
+开发机Node v22.22.1、pnpm9.15.9已可用，frozen install与typecheck通过；`pnpm test`真实为10 pass / 2 fail / 0 skip：两份测试文件加载现有`.ts`时抛`ERR_UNKNOWN_FILE_EXTENSION`。本单只修**前端测试运行配置**，不改业务/断言/技术栈，不提供Day0或R6业务开工许可。
+
+## 源码与日志入口
+
+- `aojuai-main/frontend/package.json`：`test`、`test:routing`。
+- `tests/module-routing.test.mjs`、`tests/public-site-routing.test.mjs`：顶层import现有`src/lib/module-routing.ts`、`public-site-routing.ts`、`public-site.ts`。
+- `docs/review-artifacts/issue-114/pnpm-test.txt`：原始失败；历史证据只读。
+- `.github/workflows/ci.yml`：Node **22**、pnpm **major9**，前端`pnpm typecheck`+`pnpm test`；CI只读，不改门禁。
+
+## 任务与可写范围
+
+1. 在确认开发机核对Node实际二进制/版本、可用TypeScript相关选项、现有测试脚本及影响测试的配置（仅必要非敏感事实，禁止打印完整env）。先定位加载失败原因，不能仅凭错误文本盲改。
+2. 优先使用当前Node22内置TypeScript支持与现有Node test runner，修正**仅测试命令**。允许修改`aojuai-main/frontend/package.json`的`scripts.test`及`scripts.test:routing`；其他字段/脚本/依赖/版本不变，pnpm-lock.yaml不变。不得修改持久NODE_OPTIONS/.env、Node版本或系统服务。
+3. 保留完整测试集、test runner既有语义及全部断言。两份此前加载失败文件内的原测试必须真实执行，不能删除/过滤/skip/xfail或转成只检查源码字符串。加载后总测试数可能增加，应依据源码/日志说明，不把旧12项当硬编码完成数。
+4. 真实运行`pnpm install --frozen-lockfile`（使用现有锁）、`pnpm typecheck`、完整`pnpm test`、`pnpm test:routing`；要求全部exit0，无新skip/xfail/过滤，逐项原始输出/命令/版本/退出码可核对。
+5. 若内置选项仍不满足，需要额外依赖/自定义加载器/改TS业务或测试断言，先记录准确根因与最小方案报告Owner，**不自行扩白名单**。
+6. 只追加前置#114完整Owner复审/结束/合入3条及本Issue随后Owner规划/派发原文，逐项记录诊断、脚本改动、每项检查与最终PR准备。同步状态为#114已合入、本单前端测试基线、业务未开工；MVP-0.3同级材料/环境缺口不冒勾。
+
+仓库白名单：
+- `aojuai-main/frontend/package.json`：**仅**scripts.test/test:routing。
+- `docs/review-artifacts/issue-116/**`：诊断/结果报告、逐项脱敏原始日志、命令及版本身份。
+- `agent-worklog.md`（只追加）、`checkpoint.md`、`handoff.md`。
+- `docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md`：仅MVP-0.*真实证据/状态引用。
+
+本单是相对#114“禁止修前端测试”的**新测试配置授权**，仅限上述两个脚本，不是业务实现。
+
+## 禁止事项
+
+不改src业务/页面/样式/UI/路由行为、既有tests断言、后端、包依赖/锁/版本、其他脚本、CI、AGENTS、CODEOWNERS、权限/Secrets/保护或prototype。
+不新增依赖/自定义loader、不升级Node/pnpm/服务，不修改持久.env/NODE_OPTIONS/系统环境。
+不重装工具、不连业务数据库/SQL、不seed/迁移/吊销/TOTP/试现有账号，不启动应用/PG/Redis或生产服务，不调用真实模型/支付接口。
+#110/#112/#114历史artifacts只读。凭据只读仓库同级../生产物料/，禁止读仓内ignored密文/输出密钥。材料缺失不影响当前纯测试配置可做部分，不重复无变化的索取。
+总积分/账号偏好/节点延期裁决、RP-001/RP-002不变。禁止approve/merge/Tag/生产部署/直接push main/领取下一Issue。
+
+## 开发机与最终head验证
+
+主机`hbs@192.168.89.128`，目录`/home/hbs/hbs-projects/mihuanyuantu-v2`，PATH复用前置`~/.local/bin`方式。
+本单只改测试命令，无UI与业务部署；不要求应用URL/截图。
+
+- 先记录身份/分支/基线/工作树，保护无关文件。
+- 安装/检查/测试逐项命令、目录、解释器/工具版本、起止时间、退出码与原始输出；报告两份错误文件修复前/后的实际执行结果。
+- 聚合脚本、必要文档、Owner原文和逐项台账后提交，冻结head。
+- 在**最终准确head**复跑相关前端typecheck/test/test:routing，以PR评论或运行artifact归档原始输出；测试很短，不为把最终SHA/结果写回文档再提交。
+- 根目录最终专项：HEAD/status、git diff origin/main...HEAD --check、secret_scan、run_verify。记录package.json实际blob/hash，锁文件与前置hash不变；前端业务/测试源码无差异证明。
+- 当前head CI的**C frontend typecheck+test须实际运行并成功，不能SKIPPED**；A/D/CI gate同样必须成功，B按路径可跳过。不得改CI绕过。
+- 不需要重跑已验收后端全量。无法完成开发机专项标[未经开发机专项验证]并BLOCKED，Cloud不替代。
+
+## 验收
+
+- [ ] 加载失败根因与所选Node测试选项有实际证据，仅改允许脚本。
+- [ ] 两个此前失败文件的既有测试均真实运行，完整test、test:routing、typecheck全exit0，无删改断言/过滤/新skip。
+- [ ] 无业务/依赖/锁/CI/持久环境改动；锁文件hash不变。
+- [ ] 最终head开发机前端验证与当前C/CI gate通过，PR正文/Handoff一致。
+- [ ] 完整Owner原文及逐项过程台账只追加，未知时间不造；MVP-0.3剩余资源门禁与业务未开工保持真实。
+
+## PR与返修
+
+分支`cursor/v3-frontend-test-baseline-9973`，作者xtzhou247、base main，仅PR+squash。
+标题：`test(v3): enable TypeScript loading in frontend test commands`。
+描述含Closes #116、准确head、根因/脚本范围、修复前后结果与实际测试数、锁/业务测试源码身份、最终head开发机专项、台账条目和Handoff_State。
+首次交付0/3，每次聚合退回计一轮，最多3轮禁止第4轮；交PR后停止等Owner，不进入业务实现。
+
+
+## 台账与交付纪律
+
+- 原样只追加前置#114复审/结束/合入3条：
+  https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/115#issuecomment-7291192629
+  以及本Issue随后Owner规划/派发2条；不缩写字段、不改历史。**无需把整份承接提示词复制进过程台账**。
+- 领取、诊断、脚本改动、每项frozen/typecheck/test/test:routing、最终head验证、开/更新PR、返修/阻塞逐项写真实时间/范围/命令或证据/结果/下一步，随PR入库。补录注明事件与记账时间，未知不编造，不用整体done掩盖失败。
+- 本单明确允许package.json的scripts.test/test:routing修改，前置#114禁止修测试的边界不自动扩到本新Issue；仅此两处测试命令获准，业务/测试断言/依赖/锁/CI/持久环境仍禁止。
+- 先诊断Node实际选项，优先当前Node22内置能力，不新增依赖/loader或升级Node，不修改现有业务TS/断言来换绿；超白名单报告Owner。
+- 聚合必要改动/Owner原文/过程台账后提交，冻结head；对最终head真实运行前端相关测试/检查，以PR评论/artifact留证，之后不为复制SHA再提交。C frontend必须实际运行且绿，不能用文档路径SKIPPED冒充。
+- 本单无UI，不部署应用、不要求URL/截图；未来UI任务按AGENTS完成开发机双视口/visual-report。
+- PR作者xtzhou247、base main、关联Closes #116；创建后Issue写链接、标codex-pr-opened，停止等Owner。review仅修指出问题与必要联动，最多3轮禁止第4轮。禁止approve/merge/Tag/生产部署/直接push main/领取下一Issue/进入R6业务。
+- 总积分、账号偏好、节点MVP退出前、RP-001/RP-002及现有ND裁决不变；测试基线绿不是Day0全部完成。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247 -> Owner @nancywrayg57-jpg
+Issue: https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/116
+Task: 修正Node22前端测试命令TypeScript加载配置；非业务实现
+Branch: cursor/v3-frontend-test-baseline-9973
+Baseline: main 8b66314267383d488a5c219fc9687a25629c357f（开始时核验最新main）
+Completed: 前置#114/PR115工具准备已审计合入；本单由实现方如实填写
+RequiredArtifacts: 加载根因/选项证据；仅两处scripts差异；最终head完整test/test:routing/typecheck原始结果；当前C与CI gate成功；清单blob及锁/业务测试源码不变身份；完整Owner及逐项过程台账；状态文件
+ContextInjection: Issue116完整合同，仅package.json scripts.test/test:routing及证据状态可写；不改业务/断言/依赖/锁/CI/持久环境；MVP0.3仍有材料/环境缺口，不进入R6
+DevVerification: hbs@192.168.89.128；/home/hbs/hbs-projects/mihuanyuantu-v2；最终head实际前端复跑，PR评论/artifact留准确SHA/时间/命令/退出码/原始输出
+RepairRound: 0/3
+Status: waiting_collaborator；交付后waiting_owner，受阻则blocked
+Next: 交PR后停止等Owner；禁approve/merge/Tag/生产部署/领取下一Issue
+</Handoff_State>
+
+### 2026-12-01T04:42:51+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#116
+- **动作**：复现失败；验证 `--experimental-strip-types` → `ERR_NO_TYPESCRIPT`。
+- **证据**：`diagnose-strip-types.txt`；`process.features.typescript` 不可用
+- **结果**：`blocked`
+- **下一步**：提交诊断 PR；等待 Owner 扩白名单，不擅自加依赖/改测试。

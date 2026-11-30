@@ -8,16 +8,16 @@
 | --- | --- |
 | updated | 2026-12-01 |
 | 产品世代 | **V3** |
-| origin/main | `f66113d`（#112/#113 已合入） |
-| 工作区分支 | `cursor/v3-day0-runtime-tools-9973`（Issue **#114**） |
-| 工单 | #114 Day0 工具准备（RepairRound 1/3）；pnpm/psql 已装；同级物料仍 BLOCKED；**未宣称 Day0/M0/M1 完成** |
+| origin/main | `8b66314`（#114/#115 已合入） |
+| 工作区分支 | `cursor/v3-frontend-test-baseline-9973`（Issue **#116** BLOCKED） |
+| 工单 | #116 前端 Node 测 TS 加载：**BLOCKED**（Node 无 TS feature）；等待 Owner 扩白名单 |
 | 文档基线 | `docs/v3_prd_v1_0.md` **v1.1**；ND 清单 **v1.2** |
 | 原型状态 | `prototype/v3/` 可运行参考（价目已采纳为合同） |
-| 实现开工 | **否**（工具准备中；MVP-0.3 凭据缺口仍在；业务未开工） |
+| 实现开工 | **否** |
 | production_billing | false（`RP-001`） |
 | ND 状态 | **ND-001～008 + ADR-WHITEBG 全部 RESOLVED** |
 | 节点门禁 | **资源阻塞**：采购/主备/切流/72h/节点审计延后至 **MVP 退出前**；非节点 R6/TOTP/`RP-002` 仍优先 |
-| 下一步 | 合入 #114 → 管理员补齐同级生产物料/环境 → 再评估 Day0；未解除前不派 FR-002 |
+| 下一步 | Owner 授权测试加载方案 → Collaborator 再返修 #116；未解除前不派 FR-002 |
 
 ## §1 证据指针
 
