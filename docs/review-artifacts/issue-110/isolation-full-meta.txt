@@ -1,0 +1,20 @@
+CMD_META
+  suite=full
+  cwd=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend
+  interpreter=/home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python
+  tmp_root=/tmp/issue110-iso-20261130T134308-full
+  db_path=/tmp/issue110-iso-20261130T134308-full/aoju-issue110.sqlite
+  DATABASE_URL_OVERRIDE=present(sqlite file; value not printed)
+  fixture_note=tests/conftest.py:39-65 session bootstrap_sqlite_schema uses settings.IS_SQLITE + init_db/seed_initial_data
+  fixture_note=tests/security/conftest.py provides additional in-memory fixtures for some security tests; global settings/engine still govern session bootstrap
+  config_note=app/core/config.py:57-63 reads backend/.env; :196-215 DATABASE_URL_OVERRIDE precedes DB_DRIVER/SQLITE_PATH
+CMD: isolation child assert
+CHILD_ASSERT override_present=True IS_SQLITE=True scheme=sqlite+aiosqlite contains_expected_path=True gemini='gemini-2.5-flash' gemini_is_source_default=False
+
+EXIT_ISOLATION=0
+CMD: /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/backend/.venv/bin/python -m pytest -q --tb=short
+START 2026-11-30T13:43:09-0500
+END 2026-11-30T13:53:44-0500
+EXIT_PYTEST=1
+LOG=docs/review-artifacts/issue-110/pytest-full-isolated.log
+db_exists_after=True db_size=1425408

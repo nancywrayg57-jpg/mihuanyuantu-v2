@@ -8,7 +8,7 @@
 | 项 | 值 |
 | --- | --- |
 | 世代 | **V3** |
-| 当前工单 | Issue **#110** / 分支 `cursor/v3-preflight-r6-audit-9973`：M0 开工前置 + R6 认证链只读盘点（RepairRound 0/3） |
+| 当前工单 | Issue **#110** / 分支 `cursor/v3-preflight-r6-audit-9973`：M0 开工前置 + R6 认证链只读盘点（RepairRound 1/3） |
 | 上一单 | Issue **#108** / PR **#109** 已 squash 合入 `main`=`00a3fc8`（文档/CI 基线） |
 | 合同要点 | 总积分+充值包（原型价目）；单批默认 200 可配；无结转/四桶/弹性/对公/拒付冻结；冷启动 N 点（默认 10）；Chrome 不做；国内单区；账号级跳过白底（`ADR-WHITEBG`） |
 | Head SHA | 以 PR tip 与开发机验证评论为准（本文件不自引用追提交） |

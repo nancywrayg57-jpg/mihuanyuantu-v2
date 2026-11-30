@@ -5,7 +5,7 @@
 - **作者**：`@xtzhou247`
 - **基线 main**：`00a3fc8667b63af8620fc1f99ba9dff634ef8e44`（#108 / PR #109 squash）
 - **开发机**：`hbs@192.168.89.128`；工作区 `/home/hbs/hbs-projects/mihuanyuantu-v2`
-- **RepairRound**：0/3（首次交付）
+- **RepairRound**：1/3（第1轮返修后）
 - **最终 tip SHA**：以 PR tip 与验证评论为准（本文件不自引用追提交）
 - **报告生成时刻**：2026-12-01T02:16:29+08:00
 
@@ -76,7 +76,7 @@ Day0 本单交付后建议状态（**未勾选 [x]，未宣称 Owner 验收**）
 |---|---|---|
 | SEED_CREDENTIAL_REVOKED | **缺口**（实现） / **已有源码入口**（种子定义） | 种子在 `bootstrap.py`（非 `seed.py`）；未见生产吊销路径；禁止本单试登录 |
 | RBAC_OR_2FA_REQUIRED | **已有源码（RBAC）** / **缺口（TOTP/2FA）** | 角色门在 deps/realphotos auth；全仓无 `TOTP`/`totp` 命中 |
-| 5次失败锁15分钟 | **已有源码 + 已有测试** | `LOCKOUT_MINUTES=15` + `MAX_FAILED_LOGINS`；`test_auth_hardening.py::test_lockout_raises_429`；**运行证实**：本机 `pytest tests/security` 14 passed |
+| 5次失败锁15分钟 | **已有源码 + 已有测试 + 隔离SQLite运行证实** | 同上；最终证据见 `pytest-security-isolated.log`（override 临时库；14 passed）；不代表真实账号/生产验收 |
 
 > 「运行证实」仅覆盖隔离 SQLite 安全回归，不冒充生产账号盘点。
 
@@ -87,23 +87,47 @@ Day0 本单交付后建议状态（**未勾选 [x]，未宣称 Owner 验收**）
 3. 统一错误码/文案与 V3 FR-002 对齐；补集成测试
 4. 先修绿全量 pytest 存量失败（见下）再开业务实现
 
-## 6. 开发机专项命令结果
+## 6. 开发机专项命令结果（含第1轮隔离补证）
 
-| 命令 | 退出码 | 备注 |
+### 6.1 Fixture / settings 只读核验
+
+| 位置 | 影响 |
+|---|---|
+| `app/core/config.py:57-63` | Settings 读取 `backend/.env` |
+| `app/core/config.py:196-215` | `DATABASE_URL_OVERRIDE` 优先于 `DB_DRIVER`/`SQLITE_PATH` |
+| `tests/conftest.py:39-65` | session `bootstrap_sqlite_schema`：若 `settings.IS_SQLITE` 则 `init_db` + `seed_initial_data`（合成种子） |
+| `tests/security/conftest.py` | 部分 security 用例另有 memory SQLite fixture；**不能**单独证明全局 engine 隔离 |
+| `app/core/config.py:373` | 源码默认 `GEMINI_MODEL=gemini-3.1-pro-preview` |
+
+### 6.2 有效隔离自证（失败即停止）
+
+辅助脚本：`docs/review-artifacts/issue-110/run_isolated_baseline.py`
+
+- 新建独占目录 `/tmp/issue110-iso-*/aoju-issue110.sqlite`
+- 显式设置 `DATABASE_URL_OVERRIDE=sqlite+aiosqlite:///<该路径>`（日志只记 present，不打印完整 URL）
+- 子进程断言：`override_present`、`IS_SQLITE`、scheme=sqlite、URL 含期望绝对路径；失败 exit 2 不跑测试
+- 实测：`gemini_model_effective='gemini-2.5-flash'` 且 `gemini_is_source_default=False` → 与源码默认不一致，**根因=环境/.env 覆盖（待核实具体键，未打印密文）**；本单不改源码/测试/模型政策
+
+元数据：`isolation-security-meta.txt`、`isolation-full-meta.txt`
+
+### 6.3 隔离后运行结果
+
+| 命令 | 退出码 | 日志 |
 |---|---|---|
-| `git diff origin/main...HEAD --check` | 0 | 交付 tip 后再跑一次 |
-| `bash scripts/ci/secret_scan.sh` | 0 | |
-| `python3 docs/review-artifacts/issue-108/run_verify.py` | 0 | PRIVATE_* 私密索引不阻断 |
-| `ruff check .`（backend） | 0 | All checks passed |
-| `pytest tests/security -q`（临时 SQLite） | 0 | 14 passed |
-| `pytest -q` 全量（临时 SQLite） | 1 | **1 failed**, 1569 passed, 8 skipped |
+| isolated security pytest | 0（14 passed） | `pytest-security-isolated.log` |
+| isolated full pytest | 1（**9 failed** / 1561 passed / 8 skipped） | `pytest-full-isolated.log` + excerpt |
 
-存量失败（只记录，不修）：
+全量失败（只记录，不修业务代码）：
 
-- `tests/capabilities/realphotos/test_blocking_fix.py::test_gemini_default_is_local_available_model`
-- assert `'gemini-2.5-flash' == 'gemini-3.1-pro-preview'`
+1. `test_gemini_default_is_local_available_model`（期望源码默认 preview；生效为 flash）
+2. `test_cache_namespace_defaults_to_db_name`
+3. `test_profile_follows_db_driver` / `test_redis_defaults_off_for_lite_and_on_for_standard`
+4. 5× `test_dialect_features.py::*`（与 override 下 dialect/driver 观测相关；根因待后续实现单核实）
 
-临时库路径：`/tmp/issue110-pytest/*.sqlite`（任务新建；未触碰业务库）。
+> 历史首次交付仅设 `DB_DRIVER/SQLITE_PATH`、缺 override 自证：标为**当时隔离证据不足**；不能倒补为已验证。当前第1轮补证后才具备“未指向业务 PG”的可核对依据（scheme/path 断言）。
+
+报告更新时刻：2026-12-01T02:54:21+08:00
+
 
 ## 7. 白名单外未改
 

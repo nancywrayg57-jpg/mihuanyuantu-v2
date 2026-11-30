@@ -394,3 +394,89 @@ Next: 聚合修改与台账提交后冻结head、验证并评论；等Owner复�
 - **证据**：security 14 passed；全量 1 failed / 1569 passed（gemini 默认模型存量）；同级生产物料 absent → MVP-0.3 BLOCKED；TOTP 源码缺口
 - **结果**：`doing`
 - **下一步**：一次性提交 → tip 验证 → 开 PR → waiting_owner
+
+### 2026-12-01T02:54:41+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#110 / PR #111
+- **动作**：开始第1轮/上限3轮返修（3项：隔离证据、Owner原文/过程台账、报告证据交叉引用）。
+- **范围**：白名单 artifacts + 台账/handoff/checkpoint/MVP 证据注释
+- **证据**：Owner review submitted `2026-11-30T18:35:39Z`；本条时刻=2026-12-01T02:54:41+08:00
+- **结果**：`doing`
+- **下一步**：先隔离自证再跑测试；聚合提交后 tip 验证。
+
+#### 更正补录：Owner #110 派发原文（来源 comment-7287211873）
+
+### 2026-12-01T02:01:35+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：[#110](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/110) / n/a
+- **动作**：前置#108验收/合入收口后，仅派发下一最小任务并发布完整承接提示词。
+- **范围**：MVP-0.2～0.5开工证据 + FR-002/T-002前置的R6源码只读盘点；不实施吊销/TOTP业务。
+- **证据**：Issue #110指派xtzhou247，标签codex-ready/documentation；[完整承接提示词](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/110#issuecomment-7287179258)。基线main=00a3fc8667b63af8620fc1f99ba9dff634ef8e44；创建前确认无其他开放Collaborator Issue。前置#108准确head开发机证据、squash/关闭/删分支已核验。
+- **结果**：waiting_collaborator（首次交付，返修0/3）。
+- **下一步**：本条及[Owner审计/合入原记录](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/109#issuecomment-7287108267)由#110 PR只追加入台账；同步checkpoint/handoff；定时守望改跟踪#110及其关联PR，不再审计已关闭#109。
+
+#### 更正补录：Owner 开始审计原文（来源 PR #111 comment-7287849445）
+
+### 2026-12-01T02:26:11+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#110 / PR #111
+- **动作**：开始首次交付审计；返修0/3。
+- **范围**：固定head48c34de763919795182fdabc860624004eefed04的开工前置、R6只读盘点、环境/测试与过程证据。
+- **证据**：作者xtzhou247、base main、白名单正确，当前A/D/CI gate成功，B/C按文档路径跳过；准确head开发机文档专项验证评论7287703613已交付。报告公开全量pytest存量1失败和MVP-0.3同级物料缺失，需区分盘点交付与后续编码准入。
+- **结果**：waiting_owner。
+- **下一步**：主审核对认证链/运行位事实，独立审查隔离测试/台账/证据；未经审计不merge、不派下一Issue。仅为复制开始记录不得改变已验证head，审计记录可随下一次必要提交或收口PR只追加归档。
+
+#### 更正补录：Owner 第1轮结束审计原文（来源 PR review 2026-11-30T18:35:39Z）
+
+### 2026-12-01T02:35:12+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#110 / PR #111
+- **动作**：结束首次交付审计，聚合3项问题，发出第1轮/上限3轮 request changes。
+- **范围**：固定head 48c34de763919795182fdabc860624004eefed04；仅开工前置/R6只读盘点的测试证据、过程台账与报告一致性。
+- **证据**：主审与独立审查确认：DATABASE_URL_OVERRIDE 可优先于 DB_DRIVER/SQLITE_PATH，现有交付未建立全局fixture的有效数据库隔离证据；全量日志缺实际命令和原始失败段；缺#110 Owner派发原文及逐项测试过程；静态inventory与主报告需交叉引用统一最终运行证据。当前A/D/CI gate成功、B/C按文档路径跳过；实际diff --check=0、白名单正确。隔离证据不足不证明访问业务库；Gemini源码默认与测试期望均为gemini-3.1-pro-preview，环境覆盖根因待核实。
+- **结果**：waiting_collaborator（第1轮/上限3轮；未approve/merge，未派下一Issue）。
+- **下一步**：Collaborator在原白名单内聚合3项补证及Owner原文/真实过程记录后提交；先证明新建临时SQLite的有效隔离再运行测试，保留命令/退出码/脱敏原始输出；冻结新head后完成开发机专项复核并用PR评论绑定SHA，同步PR正文/Handoff。开发机同级物料缺失向管理员索取，不改读仓内密文，不为本报告修业务代码。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247
+Issue: #110 / PR #111
+Task: 第1轮/上限3轮；仅修本review的3项证据/台账/一致性问题
+Completed: 固定head48c34de763919795182fdabc860624004eefed04首次主审及独立审查完成；范围与CI通过，交付证据未通过
+RequiredArtifacts: 生效SQLite隔离自证；安全/全量真实命令与脱敏原始日志；Owner派发/审计完整原文；逐项过程记录；两报告证据交叉引用；冻结新head开发机专项评论
+ContextInjection: Issue #110及完整承接提示继续有效；总积分/账号偏好/节点延期不变；不证明曾访问业务库；不要求本单修业务基线；凭据只读同级物料
+DevHost: hbs@192.168.89.128；/home/hbs/hbs-projects/mihuanyuantu-v2
+RepairRound: 第1轮/上限3轮
+Status: waiting_collaborator
+Next: 聚合补证提交→冻结head→开发机专项留证→同步PR/Handoff→等待Owner；禁approve/merge/Tag/生产部署/领取下一Issue
+</Handoff_State>
+
+### 2026-12-01T02:54:41+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#110 / PR #111
+- **动作**：只读核验 fixture/settings 路径行号（config.py:57-63/:196-215；conftest.py:39-65；security/conftest.py；GEMINI 默认:373）。
+- **范围**：只读源码
+- **证据**：见 `preflight-r6-report.md` §6.1；补录（原首次交付未单独台账化）
+- **结果**：`done`
+- **下一步**：建立 DATABASE_URL_OVERRIDE 隔离并断言。
+
+### 2026-12-01T02:54:41+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#110 / PR #111
+- **动作**：运行 `run_isolated_baseline.py --suite security`；隔离断言通过后执行 security pytest。
+- **范围**：新建 `/tmp/issue110-iso-*-security/`；不读密文
+- **证据**：`isolation-security-meta.txt`；`pytest-security-isolated.log` EXIT=0；14 passed；db_exists_after=True；gemini_effective=gemini-2.5-flash（非源码默认）
+- **结果**：`done`
+- **下一步**：全量隔离基线。
+
+### 2026-12-01T02:54:41+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#110 / PR #111
+- **动作**：运行 `run_isolated_baseline.py --suite full`；保留原始失败段。
+- **范围**：新建 `/tmp/issue110-iso-*-full/`
+- **证据**：`isolation-full-meta.txt`；`pytest-full-isolated.log` EXIT=1；9 failed / 1561 passed / 8 skipped；excerpt 含 FAILURES/short summary；不修业务代码
+- **结果**：`done`
+- **下一步**：统一 inventory/主报告证据口径并提交。
+
+### 2026-12-01T02:55:09+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#110 / PR #111
+- **动作**：第1轮3项聚合完成，准备一次性提交冻结 tip。
+- **范围**：隔离脚本/日志、报告交叉引用、Owner原文与过程台账、handoff/checkpoint RepairRound 1/3
+- **证据**：本条时刻=2026-12-01T02:55:09+08:00
+- **结果**：`doing`
+- **下一步**：commit → tip 验证 → PR 评论/正文同步 → waiting_owner
