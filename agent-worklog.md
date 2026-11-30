@@ -596,3 +596,254 @@ Next: 聚合补证提交→冻结head→相关专项评论→同步PR/Handoff→
   6. 8 skip 核对：同隔离 env 仅跑 credits/portability 文件 `-rs`（非全量复跑）确认既有 skip 组成。
 - **结果**：`doing`
 - **下一步**：修正 handoff/checkpoint Day0 门；冻结 tip；PR 评论归档 runner hash/blob/AST/后端树身份。
+
+### 2026-12-01T04:10:18+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114
+- **动作**：领取开工；分支 `cursor/v3-day0-runtime-tools-9973` 自 main=`f66113d`。
+- **范围**：Day0 工具 + 前端基线核验
+- **证据**：领取评论 7290514309；GitHub created_at=2026-11-30T20:10:18Z
+- **结果**：`doing`
+- **下一步**：安装前取证 → 装 pnpm/psql → frozen install → typecheck/test。
+
+#### Owner #112 合入收口原文（PR #113 comment-7290428385）
+
+### 2026-12-01T04:04:56+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#112 / PR #113
+- **动作**：登记并收口第1轮返修交付复审；返修计数1/3。
+- **范围**：固定head ecd3e2209ef460bd225672602ba13838828925ba；原4项文档/台账/最终runner身份。
+- **证据**：新交付已按序核对状态/台账/宪法与合同；准确head验证评论7290190611；当前A/D/CI gate成功，B/C按文档路径跳过；独立复审已完成。
+- **结果**：waiting_owner。
+- **下一步**：汇总原4项闭环，核实相同head后approve/squash；不为复制本过程记录改变已验证head。
+
+### 2026-12-01T04:04:56+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#112 / PR #113
+- **动作**：结束第1轮返修复审，主审及独立审查PASS，准备approve/squash。
+- **范围**：固定head ecd3e2209ef460bd225672602ba13838828925ba；本单仅测试子进程配置和基线证据。
+- **证据**：原4项全部闭环：逐项事件/补录时间可追溯、完整Owner原文保留；checkpoint/handoff明确MVP-0.3前置仍BLOCKED；9项失败逐项结果与8个既有skip来源已对齐；最终head评论7290190611含外层runner入口、sha256/blob/AST/后端树身份及runner-ruff复核。Owner独立重算runner SHA256=77957e0a1d8f95f8ac612abe80ac0e452e563803cb69e6fc1112dddce2ac8ad1，blob=43465603b560fe55322e9ed03a01aa21280d4162；backend树仍58e5339d70e2e60048c2e2f2b7c71b31e7bd2ffe。基线security14 passed、full1570 passed/8 skipped、ruff0；明确security/full为提交前运行，无需再全量复跑。CI run46500724287当前成功、diff --check=0、无未解决review thread；作者xtzhou247、base main、范围正确。
+- **结果**：done（测试基线交付审计通过；Day0/R6/TOTP/M0/M1业务与节点验收未完成）。
+- **下一步**：锁定相同head以Owner非作者approve并squash；核验合入/关闭/删分支，收口后只推进MVP-0.3资源/工具前置，不直接派R6业务。
+
+### 2026-12-01T04:06:38+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#112 / PR #113
+- **动作**：第1轮返修审计通过后approve并squash merge，完成隔离测试基线单收口。
+- **范围**：原head ecd3e2209ef460bd225672602ba13838828925ba；测试进程配置与基线证据。
+- **证据**：Owner approval review6119632913；GitHub mergedBy=nancywrayg57-jpg、mergedAt=2026-11-30T20:05:09Z；squash commit=f66113d867defec8036bdc0199387f1a59ed2cd0；#112于20:05:11Z关闭，远端cursor/v3-isolated-baseline-9973已删除，fetch后origin/main一致。准确head开发机专项/runner身份评论7290190611、CI run46500724287与原基线meta/raw已归档。未使用admin绕过门禁。
+- **结果**：done（隔离security14 passed、full1570 passed/8 skipped、ruff0；MVP-0.3物料/工具/staging仍BLOCKED，无R6/TOTP/M0/M1业务或节点验收、Tag/部署）。
+- **下一步**：下一必要PR原样只追加本轮过程/结束/合入记录并同步状态；下一最小任务补齐开发机pnpm/PostgreSQL客户端等工具前置，仍不进入业务实现，不修改生产/现有业务库；同级物料仍待管理员补放。
+
+#### Owner #114 派发原文（若有）
+
+# 任务承接提示词
+
+你是蜜獾原图V3 Collaborator，GitHub身份必须为 @xtzhou247；Owner为@nancywrayg57-jpg。本轮唯一任务：
+https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/114
+
+1. 优先在开发机 hbs@192.168.89.128 的 /home/hbs/hbs-projects/mihuanyuantu-v2 执行；凭据仅仓库同级../生产物料/，禁止读取仓内ignored密文、输出/提交密钥。缺失如实BLOCKED。
+2. gh api user --jq .login必须为xtzhou247，否则停止；确认remote、工作区/分支/dirty状态，保护其他会话文件。fetch成功后从最新main创建cursor/v3-day0-runtime-tools-9973；当前main基线f66113d867defec8036bdc0199387f1a59ed2cd0。禁止main开发/直接push/强推；碰撞用隔离checkout，不清理无关资料。
+3. 创建Pursuing Goal：完成Issue #114的开发机工具准备、前端基线/环境意图验证、报告/台账/状态提交及PR创建；不设未要求的token预算。
+4. 先读aidevops/SKILL.md，再按顺序读handoff.md→anchor.md→checkpoint.md→agent-worklog.md→AGENTS.md→docs/v3_prd_v1_0.md；再读本Issue完整body/全部评论、V3 MVP-0.*、技术栈/物料清单相关条目、frontend/package.json/pnpm-lock与现有CI前端步骤。
+5. 领取Issue，codex-ready→codex-in-progress，首次返修0/3。仅本任务，不并行领取其他Issue。下方完整任务合同同Issue正文，冲突停止报告Owner，不发明需求。
+
+## 背景与目标
+
+前置#112 / PR #113的隔离后端基线已审计通过并squash合入main：
+`f66113d867defec8036bdc0199387f1a59ed2cd0`。
+[Owner完整收口](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/113#issuecomment-7290428385)；[最终head开发机/runner身份](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/113#issuecomment-7290190611)。
+security14 passed、全量1570 passed/8 skipped、ruff0，只表示隔离测试基线绿。
+
+MVP-0.3仍缺开发机pnpm/psql客户端、同级凭据与可核对的环境准备。本单为**Day0工具准备**，不进入FR-002/T-002业务实现，不把工具就绪等同Day0/R6/M0/M1通过。
+
+目标：在确认开发机补齐可用工具，验证当前锁定前端依赖下的静态检查/单测，明确三环境意图与仍缺资源。
+
+## 运行位与版本依据
+
+开发机：`hbs@192.168.89.128`，工作区`/home/hbs/hbs-projects/mihuanyuantu-v2`。
+先核实最新事实；旧报告“缺失”不是当前事实的替代。
+
+- `.github/workflows/ci.yml`前端使用pnpm **major9**、Node **22**。不升级既有Node/Python/Redis/PG服务；记录实际版本与来源。
+- `aojuai-main/frontend/package.json`已有`typecheck`和`test`，依赖以现有`pnpm-lock.yaml`为准，不改变包清单/锁文件。
+- psql仅准备**客户端**；版本依据架构/主机现有安装包元数据选兼容版本，不通过连接业务数据库探测版本。
+
+## 任务与主机侧授权
+
+1. 核验工具/路径/版本与主机身份，记录安装前事实；如工具已经存在，只核实可用性，不重复覆盖。
+2. 本单明确允许在**该开发机**安装pnpm9.x与PostgreSQL客户端所需工具。pnpm优先用户级路径，记录选定patch版本与可复用PATH方式；不改系统Node、不用修改package.json的“use”类命令。客户端优先使用已有包/用户级可用方式；若需系统包，仅允许客户端及必要客户端依赖，不安装server、不升级/重启既有服务。若现有权限无法安全完成，记录具体阻塞，不猜口令或扩大权限。
+3. 允许在frontend目录按`pnpm install --frozen-lockfile`安装**现有锁定**依赖到ignored依赖/缓存目录。先核对相关安装脚本；不改包版本、锁文件或源码，不运行不明远程一键脚本。记录安装前后tracked清单/锁文件hash不变。
+4. 运行`pnpm --version`、`psql --version`、`node --version`，在同一可复用PATH下执行`pnpm typecheck`及`pnpm test`。保留实际命令、目录、版本、退出码及脱敏原始输出；若发现存量失败只记录，不改业务/测试/依赖来换绿。基线失败或未安装不能包装为就绪。
+5. 按现有架构/物料清单整理dev / staging-audit / prod三环境**意图**：用途、当前已验证事实、隔离边界/计划、凭据来源位置/是否具备、仍需管理员动作。未实际存在的实例明确写计划；不为本单创建数据库、队列、桶、业务账号或生产服务。
+6. 凭据只读仓库同级`../生产物料/`；只记录是否具备/必要键名，不输出值，不读仓内ignored密文。管理员已被请求补放物料，无新情况不重复索取。目录缺失仍BLOCKED，不创建空目录冒充凭据齐备，不自行搬运仓内材料。
+7. 同步checkpoint/handoff/MVP-0.*：#112已合入、本单为工具准备；将工具已验证与凭据/环境缺口分开，不擅勾MVP-0.3全完成或进入业务实现。
+8. 原样只追加[前置Owner收口3条](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/113#issuecomment-7290428385)及本Issue随后Owner规划/派发原文。每项核验/安装/检查/测试/PR准备逐项台账，字段含真实时间、范围、命令/证据、结果、下一步；补录区分事件时间，未知不得编造。
+
+## 可写范围
+
+仓库仅允许：
+- `docs/review-artifacts/issue-114/**`：工具报告、环境意图/阻塞清单、脱敏命令/日志、必要复核脚本。
+- `agent-worklog.md`（只追加）、`checkpoint.md`、`handoff.md`。
+- `docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md`：仅MVP-0.*真实证据/状态引用，不改门槛/需求。
+
+主机允许：本单必要的用户级工具安装/PATH、客户端包及frontend ignored依赖/缓存写入。不得把工具包/缓存/密钥提交仓库。
+
+## 禁止范围
+
+不改aojuai-main业务/模型/测试/包清单/锁文件、CI、AGENTS、CODEOWNERS、权限/Secrets/保护、prototype；不改写#110/#112历史artifacts。
+不升级Node/Python/PG/Redis服务，不改backend/.env、现有服务配置、既有全局业务环境；不启动/重启应用、PG、Redis或生产服务。
+不运行psql连接业务库/SQL、真实seed/provision/reconcile/迁移/吊销/TOTP/现有账号试登录；不建库/改数据/部署生产。不调用真实模型/支付接口，不输出连接串/env/密钥。
+不采购/部署节点，不改变总积分/账号偏好/节点MVP退出前门槛及其他裁决；RP-001/RP-002不变。
+不approve/merge/Tag/生产部署/直接push main/领取下一Issue。
+
+## 开发机专项链路与最终head
+
+本单无UI，不部署业务服务、不虚构访问地址。专项链路：
+主机/基线与安装前事实 → 按版本边界准备工具 → 版本/PATH可复用 → frozen-lockfile → typecheck/test → 环境意图与阻塞 → 报告/状态/台账。
+
+聚合必要文档/台账后提交，冻结head；在确认开发机执行：
+- git status --short --branch；git rev-parse HEAD；git diff origin/main...HEAD --check
+- bash scripts/ci/secret_scan.sh
+- python3 docs/review-artifacts/issue-108/run_verify.py
+- 工具版本/PATH及必要最终版本身份复核；tracked前端清单/锁文件不变证明。
+
+以PR评论归档准确head/时间/命令/退出码/原始输出，历史测试与最终专项范围分开。不要仅为复制SHA再提交；不需要重跑已验收的后端全量基线。若有新增复核脚本，记录最终hash/blob/AST身份。
+CI gate必须同head成功；无法完成开发机专项标[未经开发机专项验证]并BLOCKED，不用Cloud代替。
+
+## 验收
+
+- [ ] pnpm9.x、Node22和psql客户端在开发机可复用PATH下可用，版本/来源/安装范围可核对；未改变既有服务。
+- [ ] 前端frozen-lockfile安装、typecheck、test实际执行且真实记录；未改清单/锁文件/业务/测试，不新增skip/xfail/过滤。失败则明确BLOCKED，未经Owner不扩范围。
+- [ ] 三环境意图与实际实例分清，凭据缺口/管理员动作明确；没有SQL/生产/现有账号操作。
+- [ ] 工具就绪与MVP-0.3全准备分开；同级物料/环境未就绪时不冒勾Day0或派业务。
+- [ ] 完整Owner原文与逐项过程台账只追加；准确head开发机专项、PR正文/Handoff一致，CI gate通过。
+
+## PR / 返修
+
+分支`cursor/v3-day0-runtime-tools-9973`，作者xtzhou247、base main，仅PR+squash。
+标题：`chore(v3): prepare Day0 development runtime tools`。
+含Closes #114、准确head、安装前后/版本/PATH/范围、前端真实结果、环境意图/缺口、开发机最终专项、台账条目和Handoff_State。
+首次交付0/3，每次聚合退回计一轮，最多3轮禁止第4轮；交付后停止等待Owner，不进入业务实现。
+
+
+## 过程台账与交付纪律
+
+- 原样只追加前置#112 Owner过程/结束/合入3条：
+  https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/113#issuecomment-7290428385
+  以及本Issue随后“Owner规划与派发台账”的2条原文；不缩写证据字段、不覆盖历史。
+- 领取、安装前核验、每项工具安装/版本/PATH检查、frozen-lockfile、typecheck、test、环境意图、最终专项、开/更新PR、返修/阻塞均逐项只追加agent-worklog并随PR入库。每项写实际时间/范围/命令与证据/结果/下一步；补录注明事件与记账时间，未知不编造。
+- pnpm/psql安装仅限本单明确范围，这是与前置#112“只读/禁止安装”不同的**本单开发机授权**；业务源码/测试/清单/锁/CI/持久服务配置/生产禁止项仍不变。依赖仅frozen-lockfile，不升级服务或改业务DB。
+- 聚合必要文件/Owner原文/过程台账后提交，冻结head，再做开发机最终专项，以PR评论绑定SHA/命令/退出码/原始输出；不要为复制SHA再提交。历史测试和最终专项时间如实分开。
+- 本单无UI，不启动服务，不要求业务URL/截图。未来UI任务才按AGENTS要求开发机URL、Chrome/Playwright双视口与visual-report。
+- PR作者xtzhou247、base main，含Closes #114和下方交接块；创建后Issue写PR链接、标codex-pr-opened，停止等待Owner审计。不得approve/merge/Tag/生产部署/直接push main或领取下一单；review只修指出问题与必要联动，最多3轮禁止第4轮。
+- 保留单一总积分、账号级偏好、节点MVP退出前门禁及RP-001/RP-002；本单不提供Day0全部完成/R6开工许可。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247 -> Owner @nancywrayg57-jpg
+Issue: https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/114
+Task: MVP0.3开发机工具准备+前端基线+环境意图；非业务实现
+Branch: cursor/v3-day0-runtime-tools-9973
+Baseline: main f66113d867defec8036bdc0199387f1a59ed2cd0（开始时核验最新main）
+Completed: 前置#112/PR113隔离后端基线已审计合入；本单由实现方如实填写
+RequiredArtifacts: 工具版本/安装范围/PATH；frozen-lockfile/typecheck/test原始结果；三环境意图/缺口；tracked清单锁文件不变证据；准确head开发机专项；完整Owner及逐项过程台账；状态文件
+ContextInjection: Issue114完整合同；仅开发机工具/客户端及锁定依赖缓存安装获准；不改业务/测试/清单锁/CI/持久服务/DB/生产；MVP0.3缺口分项真实，不以工具绿替代Day0
+DevVerification: hbs@192.168.89.128；/home/hbs/hbs-projects/mihuanyuantu-v2；准确SHA/时间/命令/退出码/脱敏原始输出
+RepairRound: 0/3
+Status: waiting_collaborator；交付后waiting_owner，受阻则blocked
+Next: 交PR后等Owner；禁approve/merge/Tag/生产部署/领取下一Issue/进入R6业务
+</Handoff_State>
+
+### 2026-12-01T04:13:30+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114
+- **动作**：安装前事实记录（node22 有；pnpm/psql 缺）。
+- **证据**：`pre-install-facts.txt`
+- **结果**：`done`
+
+### 2026-12-01T04:13:30+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114
+- **动作**：用户级安装 pnpm@9.15.9；apt 安装 postgresql-client（仅客户端）。
+- **证据**：`post-install-versions.txt`；`path-snippet.sh`
+- **结果**：`done`
+
+### 2026-12-01T04:13:30+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114
+- **动作**：`pnpm install --frozen-lockfile`；hashes 不变；`pnpm typecheck` exit0；`pnpm test` exit1（2 存量 fail）。
+- **证据**：`pnpm-install.txt` / `pnpm-typecheck.txt` / `pnpm-test.txt`
+- **结果**：`done`（测试失败只记录）
+- **下一步**：写环境意图/报告 → 提交 → tip 验证 → 开 PR。
+
+#### Owner #114 派发原文（comment-7290510854）
+
+### 2026-12-01T04:08:11+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：下一单待创建；前置#112 / PR #113已完成
+- **动作**：刷新MVP-0.3最小工具前置任务，保持业务准入门。
+- **范围**：开发机pnpm/PostgreSQL客户端准备、前端锁定依赖的typecheck/test与三环境意图清单；不配置业务DB或生产。
+- **证据**：main=f66113d867defec8036bdc0199387f1a59ed2cd0；#112基线已审计/合入/关闭/删分支，完整收口评论7290428385。现有CI前端使用pnpm major9、Node22，frontend/package.json有typecheck/test，后端SQLite基线已绿；MVP-0.3工具与同级物料仍缺。
+- **结果**：done（下一最小准备任务明确；Day0仍未全部完成）。
+- **下一步**：仅派一张工具前置Issue，明确仅开发机用户级pnpm/客户端相关安装及锁定依赖缓存获准；不升级服务、不改现有配置/数据库、不读取仓内密文。资源/权限缺口如实BLOCKED，环境意图不冒充运行实例；不派R6业务。
+
+### 2026-12-01T04:10:06+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：[#114](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/114) / n/a
+- **动作**：前置#112审计/验证/合入收口后，仅派发下一张Day0开发机工具准备任务。
+- **范围**：pnpm9/PostgreSQL客户端与锁定前端依赖的安装/检查、前端typecheck/test、环境意图及真实缺口；非业务实现。
+- **证据**：Issue114指派xtzhou247、codex-ready/documentation；完整承接提示https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/114#issuecomment-7290497273；main=f66113d867defec8036bdc0199387f1a59ed2cd0。创建前无其他开放Collaborator Issue；#112第1轮4项闭环、准确head验证/Owner squash/关闭/删分支已核验；完整收口评论7290428385。
+- **结果**：waiting_collaborator（首次交付，返修0/3）。
+- **下一步**：按新Issue工具授权及禁止范围执行，原样只追加本规划/派发及#112完整收口3条；逐项记录安装/每项检查/测试，冻结head后开发机专项留证并交PR。材料/权限/环境缺口如实BLOCKED，不改业务库/服务/生产，不因工具通过宣称Day0完成；守望改跟踪#114。
+
+### 2026-12-01T04:28:25+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114 / PR #115
+- **动作**：开始第1轮/上限3轮返修（3组P2：安装事务证据、三环境隔离意图、逐项过程台账）。不重装、不重跑前端/后端测试。
+- **证据**：Owner review `2026-11-30T20:24:32Z`；本条时刻=2026-12-01T04:28:25+08:00
+- **结果**：`doing`
+
+#### Owner 开始审计原文（comment-7290793068）
+
+### 2026-12-01T04:21:43+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#114 / PR #115
+- **动作**：开始首次交付审计；返修0/3。
+- **范围**：固定head 3d84b45f2124a9f02f95d4f6f9e8d51d5503bea2；工具安装/PATH/前端基线与环境意图证据。
+- **证据**：作者xtzhou247、base main=f66113d867defec8036bdc0199387f1a59ed2cd0；12个改动路径在白名单，实际direct base/head diff --check=0；CI run46504021376成功、B/C按文档路径跳过。准确head开发机评论7290623843；版本日志pnpm9.15.9、psql19.0、Node22.22.1；frozen/typecheck0，pnpm test为10pass/2fail/0skip。
+- **结果**：waiting_owner。
+- **下一步**：主审与独立审查核对真实安装事务/无服务升级重启依据、PATH、清单锁hash、环境隔离意图与逐项台账；存量前端失败只按事实记录，不要求本单改业务/测试/依赖。未经审计不merge、不派下一Issue，不为复制本记录改变已验证head。
+
+#### Owner 第1轮结束审计原文（review 2026-11-30T20:24:32Z）
+
+### 2026-12-01T04:24:26+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：#114 / PR #115
+- **动作**：结束首次交付主审及独立审查，聚合3组P2补证，发出第1轮/上限3轮request changes。
+- **范围**：固定head 3d84b45f2124a9f02f95d4f6f9e8d51d5503bea2；安装范围/版本依据、三环境隔离意图与逐项过程记录。
+- **证据**：工具版本、可复用PATH、frozen/typecheck0及test10pass/2fail/0skip已核对；清单/锁hash与最终head一致，前端子树base/head同054437ce591280974707963ee28bce5ead9a1e4a；Owner5条原文完整，历史只追加。当前CI run46504021376、准确head专项评论7290623843、diff --check通过，状态未越过Day0。仍缺npm/apt事务/实际客户端依赖及psql19选择依据、逐环境隔离/凭据责任清单、事件/补录与每项检查的完整过程。
+- **结果**：waiting_collaborator（第1轮/上限3轮；未approve/merge，不派下一Issue）。
+- **下一步**：仅补既有原始输出/只读安装记录、现行架构下的环境意图和真实逐项台账；未知明确未知，不重装/连库/修前端/改业务锁文件。聚合后冻结新head做相关开发机专项并评论绑定SHA，同步PR/Handoff；前端2失败继续如实保留，不据此扩大本单。
+
+<Handoff_State>
+Target: Collaborator @xtzhou247
+Issue: #114 / PR #115
+Task: 第1轮/上限3轮；仅3组安装证据/环境意图/过程补录
+Completed: 固定head3d84b45f2124a9f02f95d4f6f9e8d51d5503bea2首次主审及独立审查完成；版本/PATH/前端真实结果/清单锁身份/CI通过
+RequiredArtifacts: 安装事务与客户端版本依据；逐环境隔离/凭据责任清单；真实逐项事件与补录；Owner开始/结束原文；冻结新head专项评论
+ContextInjection: 本单允许如实保留2项前端失败；不重装、不连库、不改业务/测试/依赖/锁/CI/服务/生产；证据缺失不等于已升级服务；MVP0.3仍BLOCKED
+DevHost: hbs@192.168.89.128；/home/hbs/hbs-projects/mihuanyuantu-v2
+RepairRound: 第1轮/上限3轮
+Status: waiting_collaborator
+Next: 聚合补证提交→冻结head→相关开发机专项/评论→同步PR/Handoff→等Owner；禁approve/merge/Tag/生产部署/领取下一Issue
+</Handoff_State>
+
+### 2026-12-01T04:28:25+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#114 / PR #115
+- **动作**：逐项过程补录（保留旧汇总；区分事件时间与补录时间）。
+- **证据**（事件时间来自既有日志；本条为补录 2026-12-01T04:28:25+08:00）：
+  1. 安装前核验：事件 `2026-12-01T04:10:23+08:00` → `pre-install-facts.txt`（node 有；pnpm/psql 缺）。
+  2. pnpm 安装：事件约 `2026-12-01T04:11:xx+08:00`（npm install -g pnpm@9.15.9 → ~/.local）→ `post-install-versions.txt` + `install-transaction-evidence.txt`（npm ls）。
+  3. psql 客户端安装：apt history `apt-get install -y postgresql-client` → 仅 client/libpq 包；server 仍 16.15 → `install-transaction-evidence.txt`。
+  4. PATH：`path-snippet.sh`（`$HOME/.local/bin`）。
+  5. frozen install：事件 `2026-12-01T04:11:58+08:00`–`04:12:02` → EXIT=0；hashes 不变 → `pnpm-install.txt`。
+  6. typecheck：事件 `04:12:11`–`04:12:36` → EXIT=0 → `pnpm-typecheck.txt`。
+  7. test：事件 `04:12:36`–`04:12:38` → EXIT=1；10 pass / 2 fail → **failed/BLOCKED（存量，本单不修）** → `pnpm-test.txt`。
+  8. 环境意图：补录扩展 `env-intent.txt`（隔离边界/凭据责任）。
+  9. PR 准备：聚合后提交；下一步 tip 验证评论。
+- **结果**：`doing`
+- **下一步**：冻结 tip → 专项评论 → waiting_owner。
