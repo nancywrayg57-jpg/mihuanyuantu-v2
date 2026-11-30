@@ -125,3 +125,44 @@
 - **证据**：PR tip before this note was 19d3517ee0691c7b0bbb0ec403b86c6186b19b07; artifacts under docs/review-artifacts/issue-108/
 - **结果**：`waiting_owner`
 - **下一步**：守望 CI 与 Owner review；仅处理指出的返修。
+
+### 2026-11-30T23:39:15+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#108 / [PR #109](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/pull/109)
+- **动作**：开始首轮Owner审计（首次交付，返修0/3）。
+- **范围**：固定head `6acde97cb3ac2c1244a21f0cfbe0e078dfbaa077`。
+- **证据**：见 PR 评论；验证主机报告 `192.168.89.128` 当时待管理员确认。
+- **结果**：`waiting_owner`
+- **下一步**：一次性反馈；本条须追加入台账。
+
+### 2026-11-30T23:44:15+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#108 / PR #109
+- **动作**：结束首轮审计，request changes；第1轮/上限3轮。
+- **范围**：head `6acde97`；7项阻塞。
+- **证据**：见 PR review body。
+- **结果**：`waiting_collaborator`
+- **下一步**：Collaborator 聚合修复。
+
+### 2026-12-01T00:12:55+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#108 / PR #109
+- **动作**：确认开发机当前 IP 为 `192.168.89.128`。
+- **范围**：开发机登记；不另计返修轮次。
+- **证据**：管理员回复“是的”。
+- **结果**：`waiting_collaborator`
+- **下一步**：同步白名单内开发机引用并完成第1轮7项。
+
+### 2026-12-01T01:20:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：台账时间纠错说明（保留旧条目不改写）。
+- **范围**：`agent-worklog.md`
+- **证据**：GitHub 领取评论 23:26+08；开PR评论/创建约 23:37+08。本地 `23:42`/`23:45` 为事后补记，应以 GitHub/git 时间为准。
+- **结果**：`done`
+- **下一步**：聚合返修并验证。
+
+### 2026-12-01T01:55:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#108 / PR #109
+- **动作**：完成第1轮7项文档修复（节点条款、WBS BLOCKED、MVP 稳定ID、凭据边界、IP、可复跑脚本）；准备提交。
+- **范围**：白名单文档 + `docs/review-artifacts/issue-108/**`
+- **证据**：见即将提交的 diff；`run_verify.py` 将在 tip 上重跑。
+- **结果**：`doing`
+- **下一步**：commit → tip 验证 → PR 评论归档 → waiting_owner。
+

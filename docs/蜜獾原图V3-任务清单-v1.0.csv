@@ -1,9 +1,9 @@
 id,milestone,phase,task,owner,depends_on,definition_of_done,status,priority
-T-001,M0→MVP退出前,运维/后端,部署自有可控海外视觉检测出口并完成生产流量切换（关闭 R7）；资源阻塞，可延后至 MVP 退出前必须完成,人工架构师（部署）+ Claude Code（适配代码）,无,资源到位后：旧临期检测节点流量降为 0；新出口连续运行 72 小时可用率 100%、超时率 < 0.5%；具备 10 分钟内切备用地域预案。未完成不得退出 MVP；不承诺 R7 到期后连续可用。,BLOCKED_RESOURCE,P0
+T-001,M0→MVP退出前,运维/后端,[reason=RESOURCE_NODE_UNAVAILABLE] 部署自有可控海外视觉检测出口并完成生产流量切换（关闭 R7）；资源阻塞，可延后至 MVP 退出前必须完成,人工架构师（部署）+ Claude Code（适配代码）,无,资源到位后：旧临期检测节点流量降为 0；新出口连续运行 72 小时可用率 100%、超时率 < 0.5%；具备 10 分钟内切备用地域预案。未完成不得退出 MVP；不承诺 R7 到期后连续可用。,BLOCKED,P0
 T-002,M0,安全/后端,全量清零 v2 种子演示/验收口令并强制开启 rp_admin TOTP 2FA（关闭 R6）,Claude Code,无,数据库扫描确认 0 个历史种子口令残留；管理员无 TOTP 令牌登录 100% 返回 403；密码错误 5 次锁定策略复测通过。,TODO,P0
 T-003,M0,合规/审计,全仓扫描并清理国内 AI 对抗/Bypass/去水印违规文案与入口（落实 RP-002）,Claude Code（清理）+ 远端 Codex（复核）,无,静态正则与人工抽检确认前端 UI、API 响应与文档中 0 条违规对抗措辞；保留合规免责声明。,TODO,P0
 T-004,M0,独立审计,M0 非节点安全审计与签核（R6 / RP-002 / 权限基线；不含节点切流/72h）,远端 Codex（审计）+ 人工架构师（签核）,"T-002,T-003",产出非节点安全审计报告（0 个 P0/P1）；R6/RP-002 证据归档；获签核后可放行不依赖节点的 M1 工作。不将节点切流/72h 记为已通过。,TODO,P0
-T-004N,MVP退出前,独立审计,节点专项审计与签核（主备/真实切流/连续72h；依赖 T-001）,远端 Codex（审计）+ 人工架构师（签核）,"T-001,T-004",产出节点专项审计：主备切换、真实检测、旧出口计数归零、连续 72h 观察证据齐全；未通过不得退出 MVP。,BLOCKED_RESOURCE,P0
+T-004N,MVP退出前,独立审计,[reason=RESOURCE_NODE_UNAVAILABLE] 节点专项审计与签核（主备/真实切流/连续72h；依赖 T-001）,远端 Codex（审计）+ 人工架构师（签核）,"T-001,T-004",产出节点专项审计：主备切换、真实检测、旧出口计数归零、连续 72h 观察证据齐全；未通过不得退出 MVP。,BLOCKED,P0
 T-005,M1,架构/底座,上线 Cloudflare R2 + 阿里云 OSS 预签名直传与 Redis/Celery 4 队列解耦（q_isp_cpu/q_isp_gpu/q_verify_max/q_zip_webhook）,人工架构师（云资源）+ Claude Code（代码）,T-004,前端浏览器直传 R2/OSS 成功率 100%，不经 FastAPI 内存中转；4 队列消费隔离压测无阻塞，Alembic 含可逆 downgrade。,TODO,P0
 T-006,M1,算法/引擎,构建 20 机型真机库（displayName 发布门禁）+ 规格可选真机/推荐默认 + exiftool -stay_open 池 + 批次规格/真机版本快照,Claude Code,T-005,20 机型入库；0 Error 且有 displayName 方可发布；可选真机≥1+推荐默认；成图 DQT 与快照模板一致；validate 0 Error 100%。,TODO,P0
 T-007,M1,算法/引擎,实现 Standard 两阶段物理 ISP（Bayer 往返/泊松-高斯噪声/色差/2D 频谱自然化）+ 前景 Mask 纯白底锁定 + L1 本地数学取证,Claude Code,T-006,"Standard 单张 P95 ≤ 5.0s；Amazon/Temu 白底配方四角及背景像素 100% 锁定 RGB(255,255,255) 且 2px 边缘自然羽化；Temu 单图体积 100% < 3MB。",TODO,P0
