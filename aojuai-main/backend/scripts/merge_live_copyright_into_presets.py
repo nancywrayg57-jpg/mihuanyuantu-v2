@@ -24,7 +24,7 @@ from app.core.config import settings
 
 REPO = Path(__file__).resolve().parents[3]
 LIVE_PATH = REPO / ".tmp" / "legacy-live-copyright.json"
-LEGACY_DIR = REPO / "输入材料" / "旧版可复用模块" / "02_设备参数" / "按旧分类"
+LEGACY_DIR = REPO / "docs" / "archive" / "v2-输入材料" / "旧版可复用模块" / "02_设备参数" / "按旧分类"
 PROTO_ONLY = {"lighting", "background", "post_processing"}
 IP_GEO = {"ip_geo", "ipgeo"}
 

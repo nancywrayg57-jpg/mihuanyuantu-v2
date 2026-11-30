@@ -36,7 +36,7 @@
 | L3 | 最多 512 点 ±1 稀疏扰动 |
 | L4/L5 | EXIF 回读 + JPEG 质量阶梯 + 字节下限（不变本工单主目标） |
 | 根因基线 | SCORE-ROOTCAUSE：10×2 live；有分 40–72；`NOT_DEFECT_SAMPLE_OR_MODEL`；detector=`gemini-3.1-pro-preview` |
-| 旧版参考 | `输入材料/.../imagePhysicalizer.ts`：CMOS 噪声、暗角、色差、JPEG 重压——**本单只允许抽取「细微噪声/成像参数」思路，禁止可见光学特效** |
+| 旧版参考 | `docs/archive/v2-输入材料/.../imagePhysicalizer.ts`：CMOS 噪声、暗角、色差、JPEG 重压——**本单只允许抽取「细微噪声/成像参数」思路，禁止可见光学特效** |
 
 ---
 

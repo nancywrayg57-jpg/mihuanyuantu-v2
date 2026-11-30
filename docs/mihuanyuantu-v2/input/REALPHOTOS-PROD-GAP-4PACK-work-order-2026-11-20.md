@@ -4,7 +4,7 @@
 | --- | --- |
 | 工单 ID | `REALPHOTOS-PROD-GAP-4PACK-2026-11-20` |
 | 基线 | 已部署生产 `https://exif-demo.honeybadgersoft.com`；代码以当时 `origin/main` 为准（复盘取证曾钉 `b99d5af` / Tag `v2.0.1`） |
-| 来源 | `docs/项目复盘/03_后续优化与演进建议.md` 中管理员确认「当前可处理」的四项 |
+| 来源 | `docs/archive/v2-项目复盘/03_后续优化与演进建议.md` 中管理员确认「当前可处理」的四项 |
 | 收费 | 全程保持 `production_billing=false`；禁止宣称对外「检测通过」服务承诺 |
 | 分支建议 | `cursor/prod-gap-4pack-9973`（或按项拆 PR） |
 | 合入 | PR → `main` squash；禁自评自合；部署须管理员确认后再切生产 |

@@ -322,7 +322,7 @@ async def main() -> int:
     note("AUDIT_REMAIN_W2_PASS=true")
 
     # --- C1 ---
-    arch = REPO / "docs" / "蜜獾原图-v2-项目架构-v1.0.md"
+    arch = REPO / "docs" / "v2" / "蜜獾原图-v2-项目架构-v1.0.md"
     arch_text = arch.read_text(encoding="utf-8")
     must("implementation_status: s0_s6_coded_partial" in arch_text, "c1_frontmatter")
     must("NOT_IMPLEMENTED" not in arch_text, "c1_no_not_implemented_token")

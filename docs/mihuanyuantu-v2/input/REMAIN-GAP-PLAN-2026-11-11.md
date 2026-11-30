@@ -143,7 +143,7 @@ production_billing=false
 | 字段 | 内容 |
 | --- | --- |
 | 缺口说明 | 架构仍标 `implementation_status: NOT_IMPLEMENTED`，与 S0–S6 实码不符 |
-| 如何修复 | 更新 `docs/蜜獾原图-v2-项目架构-v1.0.md` front-matter / 实现状态说明，按真实阶段（如 `partial`/`s0_s6_coded`）书写；注明 S7/生产未就绪。 |
+| 如何修复 | 更新 `docs/v2/蜜獾原图-v2-项目架构-v1.0.md` front-matter / 实现状态说明，按真实阶段（如 `partial`/`s0_s6_coded`）书写；注明 S7/生产未就绪。 |
 | 预期结果 | 新人不会误读「完全未实现」；`R8_ARCH_STATUS_DOC_PASS`（文档 diff 即可） |
 | 依赖 | 无；可与任意波次同 PR |
 

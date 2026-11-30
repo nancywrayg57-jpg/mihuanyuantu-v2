@@ -9,7 +9,7 @@
 | ID | 事实 | 依据 |
 | --- | --- | --- |
 | F-HASH-6 | 快照六文件 sha256 与 GitHub clone 一致 | `FIVE-LAYER-LEGACY-ALIGN-legacy-snapshot-sha256.json` vs `sha256sum server/*.ts` |
-| F-AI-MISSING-SNAP | 本地原样快照 **无** `aiImageProcessor.ts` | `输入材料/.../原样快照/server/` 目录列表 |
+| F-AI-MISSING-SNAP | 本地原样快照 **无** `aiImageProcessor.ts` | `docs/archive/v2-输入材料/.../原样快照/server/` 目录列表 |
 | F-AI-IN-CLONE | clone 含 `aiImageProcessor.ts`（20988 B，sha256=`37ca598b…af5b9fb`） | clone `server/aiImageProcessor.ts` |
 | F-ORCH | 旧编排：`processImageWithAI` → `physicalizeImage` → `destroyFingerprints` → `simulatePlatformUpload` → `optimizeImageSize(+EXIF)` | `routers.ts` ~787–854 |
 | F-PHYS-FREQ-FIRST | `physicalizeImage` **内部步骤0先频域**，再噪声/暗角/色差/JPEG/锐化 | `imagePhysicalizer.ts` 363–400 |

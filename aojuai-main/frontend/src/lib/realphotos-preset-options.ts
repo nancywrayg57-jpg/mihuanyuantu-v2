@@ -1,5 +1,5 @@
 /** Preset form dropdown options sourced from legacy UI candidates + live value union.
- * Source: 输入材料/旧版可复用模块/02_设备参数/界面候选值.json + 线上预设_脱敏原始.json
+ * Source: docs/archive/v2-输入材料/旧版可复用模块/02_设备参数/界面候选值.json + 线上预设_脱敏原始.json
  */
 
 export type PresetOption = { value: string; label: string }

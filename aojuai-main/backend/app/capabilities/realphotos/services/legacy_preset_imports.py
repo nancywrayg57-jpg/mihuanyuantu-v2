@@ -2,7 +2,7 @@
 
 PRODUCT-GAP A7: single activate + MakerNote (admin 2026-11-07 allow).
 PRESET-BULK-IMPORT: clear placeholders, full 405 activate, 55-key snapshot integrity.
-Source directory is fixed to 输入材料/旧版可复用模块/02_设备参数/.
+Source directory is fixed to docs/archive/v2-输入材料/旧版可复用模块/02_设备参数/.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from app.capabilities.realphotos.services.s6_ops import GPS_MODES, RealphotosOps
 from app.core.exceptions import BusinessError
 
 _REPO_ROOT = Path(__file__).resolve().parents[6]
-_LEGACY_DIR = _REPO_ROOT / "输入材料" / "旧版可复用模块" / "02_设备参数" / "按旧分类"
+_LEGACY_DIR = _REPO_ROOT / "docs" / "archive" / "v2-输入材料" / "旧版可复用模块" / "02_设备参数" / "按旧分类"
 _CATEGORIES = ("phone.json", "dslr.json", "mirrorless.json", "action.json")
 
 # Appendix A — 55 keys; must all land in snapshot.legacyParameters (except documented excluded).

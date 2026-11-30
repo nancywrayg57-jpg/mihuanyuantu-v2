@@ -73,8 +73,8 @@ knowledge_assets:
   prompts_or_commands: []
   evidence_links:
     - ../architecture_decisions/蜜獾原图-v2-grill-me逻辑架构裁决-2026-11-04.md
-    - ../蜜獾原图-v2-PRD-v2.0.md
-    - ../蜜獾原图-v2-生产物料清单-v1.0.md
+    - ../v2/蜜獾原图-v2-PRD-v2.0.md
+    - ../v2/蜜獾原图-v2-生产物料清单-v1.0.md
   update_wiki:
     - 同步 Decision Ledger 与首期（S1）定义
 

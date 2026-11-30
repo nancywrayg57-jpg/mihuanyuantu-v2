@@ -5,7 +5,7 @@
 
 # Preserve provenance hashes for project documents and original input material.
 docs/** -text !eol
-输入材料/** -text !eol
+docs/archive/v2-输入材料/** -text !eol
 
 # Preserve binary assets and original archives byte-for-byte.
 *.zip binary

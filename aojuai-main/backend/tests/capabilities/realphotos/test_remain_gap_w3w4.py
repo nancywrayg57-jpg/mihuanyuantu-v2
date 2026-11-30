@@ -116,7 +116,7 @@ def test_r6_generated_sdk_files_exist() -> None:
 
 
 def test_r8_architecture_frontmatter_not_unimplemented() -> None:
-    arch = Path(__file__).resolve().parents[5] / "docs" / "蜜獾原图-v2-项目架构-v1.0.md"
+    arch = Path(__file__).resolve().parents[5] / "docs" / "v2" / "蜜獾原图-v2-项目架构-v1.0.md"
     text = arch.read_text(encoding="utf-8")
     assert "implementation_status: s0_s6_coded_partial" in text
     assert "implementation_status: NOT_IMPLEMENTED" not in text.split("---", 2)[1]

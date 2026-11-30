@@ -10,7 +10,7 @@ language: zh-CN
 stakes: launch
 author: Codex，依据用户逐项确认与输入材料编制
 primary_output: D:/workspace/蜜獾原图v2/docs/archive/蜜獾原图-v2-PRD-v1.0.md
-pending_decisions: D:/workspace/蜜獾原图v2/docs/蜜獾原图-v2-待决策清单-v1.0.md
+pending_decisions: D:/workspace/蜜獾原图v2/docs/v2/蜜獾原图-v2-待决策清单-v1.0.md
 inputs:
   - D:/workspace/蜜獾原图v2/输入材料/蜜獾原图项目架构.md
   - D:/workspace/蜜獾原图v2/输入材料/蜜獾原图技术原理.md
@@ -31,7 +31,7 @@ inputs:
 
 本文先给出第一版本的业务主线，再给出功能需求、数据与接口合同、上线约束、测试和待决策清单。`蜜獾原图-v2-待决策清单-v1.0.md` 是与本文同时交付的独立文件；它不是隐藏的假设，也不是默认批准项。
 
-本轮审计整改裁决见 [审计整改裁决与交接](../architecture_decisions/蜜獾原图-v2-审计整改裁决-2026-10-23.md)。原第 19 节已完整移至 [历史变更记录归档（截至 v1.25）](蜜獾原图-v2-PRD-历史变更记录-截至v1.25-2026-10-23.md)，仅供追溯，不作为当前开发指令。
+本轮审计整改裁决见 [审计整改裁决与交接](../architecture_decisions/蜜獾原图-v2-审计整改裁决-2026-10-23.md)。原第 19 节已完整移至 [历史变更记录归档（截至 v1.25）](v2/蜜獾原图-v2-PRD-历史变更记录-截至v1.25-2026-10-23.md)，仅供追溯，不作为当前开发指令。
 
 ### 0.2 输入材料与证据等级
 
