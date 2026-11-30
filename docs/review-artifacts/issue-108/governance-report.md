@@ -58,3 +58,7 @@
 ## 5. 白名单外未改
 
 业务代码、`prototype/v3/**`、ND 清单正文裁决、CODEOWNERS、branch protection、Secrets、生产配置/部署均未改。
+
+## 6. Final head SHA
+
+

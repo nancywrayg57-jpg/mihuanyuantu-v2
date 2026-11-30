@@ -101,3 +101,11 @@
 - **证据**：主机 `192.168.89.128` checkout `/home/hbs/hbs-projects/mihuanyuantu-v2`；登记 IP `192.168.19.128` 不可达已记入报告；secret_scan/existence/WBS/residual 见同目录。
 - **结果**：`done`（本机专项验证完成；登记开发机 IP 待 Owner 确认）
 - **下一步**：commit + push + 创建 PR，随后 waiting_owner。
+
+### 2026-11-30T23:40:00+08:00 · Collaborator 
+- **Issue / PR**：#108 / pending
+- **动作**：提交工作分支并记录最终 HEAD；准备 push / 开 PR。
+- **范围**：白名单文档/CI/台账/review-artifacts
+- **证据**：a519c162cd650b0efe086954e3d47ef35d65d6fe=；作者 （环境变量，未改 git config）
+- **结果**：
+- **下一步**：branch 'cursor/v3-baseline-align-9973' set up to track 'origin/cursor/v3-baseline-align-9973'. 并 ；随后 waiting_owner。
