@@ -97,8 +97,6 @@
     const releasePage = V3UI.paginate(releases, pages.releases);
     pages.tasks = taskPage.page;
     pages.releases = releasePage.page;
-    const cam = batch.cameraPreset;
-
     root.innerHTML = `
       <div class="page">
         <div class="page-header">
@@ -127,45 +125,6 @@
             <div class="stat-card"><div class="label">失败</div><div class="value" style="color:var(--danger)">${batch.stats.failed}</div></div>
             <div class="stat-card"><div class="label">冻结积分</div><div class="value">${V3Store.getState().credits.frozen}</div></div>
           </div>
-
-          ${
-            (() => {
-              const shared = batch.sharedShootParams || {};
-              const deviceName = (V3Store.getState().deviceTemplates || []).find(
-                (d) => d.id === (batch.deviceId || batch.deviceTemplateId)
-              );
-              const parts = [];
-              if (deviceName) {
-                const dLabel = V3Store.deviceDisplayName
-                  ? V3Store.deviceDisplayName(deviceName)
-                  : deviceName.displayName || deviceName.device_model || deviceName.name;
-                parts.push(`真机 ${dLabel}`);
-              }
-              if (cam) {
-                const pLabel = V3Store.presetDisplayName
-                  ? V3Store.presetDisplayName(cam)
-                  : cam.name || cam.camera_model;
-                parts.push(`配套 ${pLabel}`);
-              }
-              const cap = batch.captureDate || batch.captureDay;
-              if (cap) parts.push(`拍摄日 ${cap}`);
-              if (shared.ISO != null) parts.push(`ISO ${shared.ISO}`);
-              const sampleTimes = (batch.tasks || [])
-                .slice(0, 3)
-                .map((t) => (t.captureExif && t.captureExif.DateTimeOriginal) || "")
-                .filter(Boolean);
-              return `<div class="muted" style="margin:0 0 12px;font-size:12px">
-                <div>${parts.join(" · ") || "—"}</div>
-                ${
-                  sampleTimes.length
-                    ? `<div>同批时刻示例：${sampleTimes.join(" / ")}${
-                        (batch.tasks || []).length > 3 ? " …" : ""
-                      }（同日不同时分；其余字段整批相同）</div>`
-                    : ""
-                }
-              </div>`;
-            })()
-          }
 
           ${
             done

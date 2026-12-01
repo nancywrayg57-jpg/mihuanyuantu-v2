@@ -56,29 +56,328 @@
     ];
   }
 
+  function publishedDeviceOptions() {
+    return (V3Store.getState().deviceTemplates || [])
+      .filter((d) => d.status === "ACTIVE" || d.status === "PUBLISHED")
+      .map((d) => ({ value: d.id, label: deviceLabel(d) }));
+  }
+
+  function opt(fieldKey, deviceType, current) {
+    const api = global.V3PresetFormOptions;
+    if (api && api.optionsForPresetField) return api.optionsForPresetField(fieldKey, deviceType || "", current);
+    return [];
+  }
+
+  function isSelectField(key) {
+    const set = global.V3PresetFormOptions && V3PresetFormOptions.PRESET_SELECT_FIELD_KEYS;
+    return set ? set.has(key) : false;
+  }
+
+  function openAddRecipeDialog(root) {
+    const defaults = V3Store.recipeDefaultsForPlatform
+      ? V3Store.recipeDefaultsForPlatform("amazon")
+      : { targetSize: "2000×2000", maxFileSizeMb: 10, subjectRatio: "主体占比 ≥ 85%", constraints: "背景须为纯白", pureWhiteBg: true };
+    V3UI.openFormDialog({
+      title: "添加新平台规格",
+      confirmText: "添加",
+      wide: true,
+      fields: [
+        {
+          name: "platform",
+          label: "平台",
+          type: "select",
+          required: true,
+          value: "amazon",
+          options: [
+            { value: "amazon", label: "amazon" },
+            { value: "temu", label: "temu" },
+            { value: "tiktok", label: "tiktok" },
+            { value: "shopify", label: "shopify" },
+            { value: "custom", label: "custom（其它）" },
+          ],
+        },
+        { name: "name", label: "规格名称", type: "text", required: true, value: "", placeholder: "显示给商家的名称" },
+        {
+          name: "pureWhiteBg",
+          label: "是否纯白底",
+          type: "select",
+          value: defaults.pureWhiteBg ? "true" : "false",
+          options: [
+            { value: "true", label: "是" },
+            { value: "false", label: "否" },
+          ],
+        },
+        { name: "targetSize", label: "目标尺寸", type: "text", value: defaults.targetSize || "1200×1200", placeholder: "如 2000×2000" },
+        {
+          name: "maxFileSizeMb",
+          label: "体积上限 MB",
+          type: "number",
+          value: defaults.maxFileSizeMb != null ? defaults.maxFileSizeMb : 10,
+          min: 1,
+          step: 1,
+        },
+        {
+          name: "subjectRatio",
+          label: "主体占比 / 其它约束",
+          type: "textarea",
+          value: [defaults.subjectRatio, defaults.constraints].filter(Boolean).join("\n"),
+          placeholder: "主体占比与其它约束，可分行",
+          rows: 3,
+        },
+        {
+          name: "allowedDeviceIds",
+          label: "真机选择",
+          type: "multiselect",
+          value: [],
+          options: publishedDeviceOptions(),
+          hint: "仅已发布真机可选；可多选",
+        },
+        {
+          name: "enabled",
+          label: "启用状态",
+          type: "checkbox",
+          value: false,
+          checkLabel: "启用（勾选后写入生效时间）",
+        },
+      ],
+      validate: (values) => {
+        if (!(values.platform || "").trim()) return "请选择平台";
+        if (!(values.name || "").trim()) return "请填写规格名称";
+        return null;
+      },
+      onSubmit: (values) => {
+        const parts = String(values.subjectRatio || "")
+          .split(/\n|；|;/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const r = V3Store.addRecipe({
+          platform: values.platform,
+          name: values.name,
+          pureWhiteBg: values.pureWhiteBg,
+          targetSize: values.targetSize,
+          maxFileSizeMb: values.maxFileSizeMb,
+          subjectRatio: parts[0] || "—",
+          constraints: parts.slice(1).join("；") || parts[0] || "—",
+          allowedDeviceIds: values.allowedDeviceIds || [],
+          enabled: !!values.enabled,
+        });
+        V3App.toast(r.ok ? "已添加新平台规格" : V3UI.userError(r) || r.message, r.ok ? "ok" : "error");
+        if (r.ok) {
+          pages.recipes = 1;
+          tab = "recipes";
+          render(root);
+        }
+      },
+    });
+  }
+
+  function presetFormField(name, label, type, extra) {
+    const e = extra || {};
+    const base = { name, label, type: type || "text", value: e.value != null ? e.value : "", required: !!e.required };
+    if (e.placeholder) base.placeholder = e.placeholder;
+    if (e.showWhen) base.showWhen = e.showWhen;
+    if (e.hint) base.hint = e.hint;
+    if (e.options) base.options = e.options;
+    if (e.rows) base.rows = e.rows;
+    if (type === "select" && !base.options) {
+      base.options = opt(name, e.deviceType || "phone", base.value);
+    }
+    return Object.assign(base, e.more || {});
+  }
+
+  function openAddPresetDialog(root) {
+    const dtype = "phone";
+    const fields = [
+      { type: "section", label: "基本信息" },
+      presetFormField("name", "预设名称", "text", { required: true, placeholder: "如 iPhone 15 Pro · 室内人像" }),
+      presetFormField("description", "描述", "textarea", { rows: 2 }),
+      presetFormField("category", "设备类别", "select", {
+        required: true,
+        value: "phone",
+        options: [
+          { value: "phone", label: "手机" },
+          { value: "dslr", label: "单反" },
+          { value: "mirrorless", label: "无反" },
+          { value: "action", label: "运动相机" },
+        ],
+      }),
+      presetFormField("camera_make", "品牌", "select", { required: true, deviceType: dtype }),
+      presetFormField("camera_model", "型号", "select", { required: true, deviceType: dtype }),
+      {
+        name: "is_public",
+        label: "可见性",
+        type: "select",
+        value: "0",
+        options: [
+          { value: "0", label: "私有" },
+          { value: "1", label: "公开" },
+        ],
+      },
+      { type: "section", label: "拍摄参数" },
+      presetFormField("iso", "ISO", "select", { required: true, value: "100" }),
+      presetFormField("shutter_speed", "快门", "select", { required: true, value: "1/125" }),
+      presetFormField("aperture", "光圈", "select", { required: true, value: "2.8" }),
+      presetFormField("focal_length", "焦距", "select", { required: true, value: "6.0" }),
+      presetFormField("focal_length_equiv", "等效焦距", "select", { value: "24" }),
+      presetFormField("ev_value", "EV 值", "select", { value: "0" }),
+      presetFormField("white_balance", "白平衡", "select", { value: "Auto" }),
+      presetFormField("metering_mode", "测光模式", "select", { value: "Matrix" }),
+      presetFormField("exposure_mode", "曝光模式", "select", { value: "Program" }),
+      presetFormField("iso_range", "ISO 范围", "select"),
+      presetFormField("shutter_type", "快门类型", "select", { value: "Electronic" }),
+      presetFormField("exposure_compensation", "曝光补偿", "text", { value: "0" }),
+      presetFormField("focus_distance", "对焦距离", "text", { placeholder: "如 0.5" }),
+      presetFormField("color_temperature", "色温 (K)", "number", { value: 5500 }),
+      presetFormField("scene_mode", "场景模式", "select"),
+      presetFormField("color_mode", "色彩模式", "select", { value: "Standard" }),
+      presetFormField("lens_make", "镜头品牌", "select", { deviceType: dtype }),
+      presetFormField("lens_model", "镜头型号", "select", { deviceType: dtype }),
+      presetFormField("sensor_size", "传感器尺寸", "select", { deviceType: dtype }),
+      presetFormField("sensor_type", "传感器类型", "select", { deviceType: dtype }),
+      presetFormField("stabilization", "防抖", "select", { deviceType: dtype }),
+      presetFormField("lens_max_aperture", "镜头最大光圈", "select", { value: "1.8" }),
+      presetFormField("flash_mode", "闪光模式", "select", { value: "Off" }),
+      presetFormField("ambient_light", "环境光", "text", { value: "Natural Light" }),
+      presetFormField("image_width", "图像宽度", "number", { value: 4032 }),
+      presetFormField("image_height", "图像高度", "number", { value: 3024 }),
+      presetFormField("color_depth", "色深", "select", { value: "8" }),
+      presetFormField("image_format", "图像格式", "select", { value: "JPEG" }),
+      presetFormField("color_space", "色彩空间", "select", { value: "sRGB" }),
+      presetFormField("software", "软件", "select"),
+      presetFormField("pixel_density", "像素密度", "number", { value: 72 }),
+      presetFormField("image_orientation", "图像方向", "select", { value: "landscape" }),
+      presetFormField("compression_ratio", "压缩比", "select", { value: "8" }),
+      presetFormField("sharpening", "锐化", "select", { value: "50" }),
+      presetFormField("noise_reduction", "降噪", "select", { value: "25" }),
+      presetFormField("image_description", "图像描述", "text"),
+      presetFormField("keywords", "关键词", "text"),
+      { type: "section", label: "EXIF / GPS" },
+      presetFormField("gps_mode", "GPS 模式", "select", {
+        required: true,
+        value: "fixed",
+        options: [
+          { value: "none", label: "不写入 GPS" },
+          { value: "fixed", label: "固定坐标（手动填写）" },
+          { value: "random_by_scene", label: "按场景随机生成" },
+        ],
+      }),
+      presetFormField("gps_latitude", "纬度", "number", {
+        required: true,
+        value: "23.1291",
+        step: "any",
+        showWhen: { field: "gps_mode", equals: "fixed" },
+      }),
+      presetFormField("gps_longitude", "经度", "number", {
+        required: true,
+        value: "113.2644",
+        step: "any",
+        showWhen: { field: "gps_mode", equals: "fixed" },
+      }),
+      presetFormField("gps_altitude", "海拔 (m)", "number", {
+        required: true,
+        value: "30",
+        step: "any",
+        showWhen: { field: "gps_mode", equals: "fixed" },
+      }),
+      presetFormField("scene_type", "GPS 场景类型", "select", { value: "urban" }),
+      presetFormField("maker_note_template", "MakerNote", "select"),
+      presetFormField("focal_plane_x_res", "焦平面 X 分辨率", "number", { value: 14400 }),
+      presetFormField("focal_plane_y_res", "焦平面 Y 分辨率", "number", { value: 14400 }),
+      presetFormField("focal_plane_res_unit", "焦平面分辨率单位", "number", { value: 3 }),
+      presetFormField("burst_sequence", "连拍序号", "text"),
+      presetFormField("file_number", "文件编号", "text"),
+      presetFormField("raw_version", "RAW 版本", "text"),
+      { type: "section", label: "版权信息" },
+      presetFormField("author", "作者", "text"),
+      presetFormField("copyright", "版权声明", "textarea", { rows: 2 }),
+    ];
+
+    V3UI.openFormDialog({
+      title: "新增配套预设",
+      confirmText: "创建",
+      wide: true,
+      fields,
+      validate: (values) => {
+        const need = [
+          ["name", "预设名称"],
+          ["category", "设备类别"],
+          ["camera_make", "品牌"],
+          ["camera_model", "型号"],
+          ["iso", "ISO"],
+          ["shutter_speed", "快门"],
+          ["aperture", "光圈"],
+          ["focal_length", "焦距"],
+          ["gps_mode", "GPS 模式"],
+        ];
+        for (const [k, lab] of need) {
+          if (values[k] == null || String(values[k]).trim() === "") return `请填写${lab}`;
+        }
+        if (String(values.gps_mode) === "fixed") {
+          if (values.gps_latitude === "" || values.gps_latitude == null) return "固定坐标须填写纬度";
+          if (values.gps_longitude === "" || values.gps_longitude == null) return "固定坐标须填写经度";
+          if (values.gps_altitude === "" || values.gps_altitude == null) return "固定坐标须填写海拔";
+        }
+        return null;
+      },
+      onSubmit: (values) => {
+        const r = V3Store.addPreset(values);
+        V3App.toast(r.ok ? "已新增预设" : V3UI.userError(r) || r.message, r.ok ? "ok" : "error");
+        if (r.ok) {
+          pages.presets = 1;
+          tab = "presets";
+          presetFilter = { category: "", make: "", q: "" };
+          render(root);
+        }
+      },
+    });
+  }
+
   const EXIF_ZH = {
     Make: "制造商",
     Model: "型号",
+    LensMake: "镜头品牌",
     LensModel: "镜头型号",
+    MaxApertureValue: "最大光圈",
     FocalLength: "焦距",
     FocalLengthIn35mmFormat: "等效焦距",
+    FocalPlaneXResolution: "焦平面 X 分辨率",
+    FocalPlaneYResolution: "焦平面 Y 分辨率",
+    FocalPlaneResolutionUnit: "焦平面分辨率单位",
     FNumber: "光圈",
+    ApertureValue: "光圈值",
     ExposureTime: "快门",
+    ShutterSpeedValue: "快门速度值",
     ISO: "ISO",
     ISOSpeedRatings: "ISO",
+    ExposureCompensation: "曝光补偿",
+    ExposureBiasValue: "曝光补偿",
+    ExposureMode: "曝光模式",
     ExposureProgram: "曝光程序",
     MeteringMode: "测光模式",
     WhiteBalance: "白平衡",
+    LightSource: "光源",
     Flash: "闪光灯",
+    SceneCaptureType: "场景",
+    SubjectDistance: "主体距离",
     ColorSpace: "色彩空间",
     ExifImageWidth: "图像宽度",
     ExifImageHeight: "图像高度",
     Orientation: "方向",
+    DateTime: "DateTime",
     DateTimeOriginal: "拍摄时间",
+    CreateDate: "CreateDate",
+    ModifyDate: "ModifyDate",
     Software: "软件",
+    Artist: "作者",
+    Copyright: "版权",
+    ImageDescription: "图像描述",
     GPSLatitude: "GPS 纬度",
     GPSLongitude: "GPS 经度",
+    GPSAltitude: "GPS 海拔",
   };
+
+  const VALIDATE_HINT =
+    "核验标准：exiftool -validate 0 Error = 通过；出现 Error 则不通过，并记录失败原因。";
 
   function dqtSummary(row) {
     if (row.dqt_status === "extracted" && (row.dqt_luma_hash || row.dqt_chroma_hash)) {
@@ -108,7 +407,13 @@
           : "无",
       ],
       ["ICC", row.icc_valid ? "有效" : "无 / 无效"],
-      ["样张校验", passed ? "通过（0 Error）" : "未通过"],
+      [
+        "样张校验",
+        passed
+          ? "通过（exiftool -validate 0 Error）"
+          : `不通过${row.failReason ? ` · ${row.failReason}` : ""}`,
+      ],
+      ["校验标准", VALIDATE_HINT],
       ["校验失败原因", passed ? "—" : row.failReason || "校验未通过"],
       ["发布状态", deviceStatusLabel(row.status)],
       ["更新时间", row.updatedAt ? V3UI.formatDateTime(row.updatedAt) : "—"],
@@ -117,6 +422,17 @@
 
   function deviceExifRows(row) {
     const exif = row.sample_exif || {};
+    if (V3UI.exifFiveGroupRows) {
+      const groups = V3UI.exifFiveGroupRows({
+        ...exif,
+        Make: exif.Make || row.device_brand,
+        Model: exif.Model || row.device_model,
+      });
+      return groups.flatMap((g) => [
+        [`【${g.title}】`, ""],
+        ...g.rows.map(([k, v]) => [k, v == null || v === "" ? "无" : v]),
+      ]);
+    }
     const keys = Object.keys(exif);
     if (!keys.length) return [["—", "样张未附带 EXIF"]];
     const order = Object.keys(EXIF_ZH);
@@ -124,7 +440,7 @@
     return ranked.map((k) => {
       const label = EXIF_ZH[k] || k;
       const v = exif[k];
-      return [label, v == null || v === "" ? "—" : String(v)];
+      return [label, v == null || v === "" ? "无" : String(v)];
     });
   }
 
@@ -329,7 +645,7 @@
           <div class="toolbar section-toolbar">
             ${V3UI.sectionTitle(
               "真机指纹",
-              "管理真机编码指纹（DQT / 色度抽样 / MakerNote / ICC）及样张全量 EXIF。上传样张后自动提取并校验，0 Error 方可发布。平台规格须绑定已发布真机；拍摄参数由真机配套预设或样张 EXIF 提供。"
+              "管理真机编码指纹（DQT / 色度抽样 / MakerNote / ICC）及样张五类 EXIF。核验标准：exiftool -validate 0 Error = 通过，方可发布。拍摄时间由配套预设或样张 DateTimeOriginal 写入（预设库当前无时间字段则回落样张）。"
             )}
             <span class="spacer"></span>
             <button class="btn btn-primary" type="button" id="up-device">上传真机样张</button>
@@ -347,11 +663,11 @@
               <option value="">型号</option>
               ${models.map((m) => `<option value="${m}" ${deviceFilter.model === m ? "selected" : ""}>${m}</option>`).join("")}
             </select>
-            <input id="df-q" type="search" placeholder="搜索展示名 / 样张 / 型号" value="${(deviceFilter.q || "").replace(/"/g, "&quot;")}" style="min-width:180px" />
+            <input id="df-q" class="search-fixed" type="search" placeholder="搜索展示名 / 样张 / 型号" value="${(deviceFilter.q || "").replace(/"/g, "&quot;")}" />
             <button class="btn btn-sm" type="button" id="df-search">筛选</button>
           </div>
           <table class="data-table">
-            <thead><tr><th>名称</th><th>设备型号</th><th>类别</th><th>校验</th><th>状态</th><th>更新</th><th>操作</th></tr></thead>
+            <thead><tr><th>名称</th><th>设备型号</th><th>类别</th><th>校验 <button type="button" class="help-q" title="${VALIDATE_HINT}" aria-label="核验标准">?</button></th><th>状态</th><th>更新</th><th>操作</th></tr></thead>
             <tbody>
               ${
                 devicePage.slice.length
@@ -371,7 +687,7 @@
                     <td>${deviceLabel(d)}<div class="muted" style="font-size:12px">${d.name || "—"}${d.failReason && !passed ? ` · ${d.failReason}` : ""}</div></td>
                     <td>${deviceListModel(d)}<div class="muted" style="font-size:12px">${d.device_brand || "—"}</div></td>
                     <td>${TYPE_ZH[d.device_type] || d.device_type || "—"}</td>
-                    <td><span class="pill ${passed ? "pill-ok" : "pill-danger"}">${passed ? "通过" : "未通过"}</span></td>
+                    <td><span class="pill ${passed ? "pill-ok" : "pill-danger"}" title="${VALIDATE_HINT}">${passed ? "通过" : "不通过"}</span><div class="muted" style="font-size:11px">0 Error</div></td>
                     <td><span class="pill ${published ? "pill-ok" : "pill-muted"}">${deviceStatusLabel(d.status)}</span></td>
                     <td>${V3UI.formatDateTime(d.updatedAt)}</td>
                     <td class="ops-cell"><div class="cell-actions">
@@ -431,6 +747,7 @@
               "全量非 AI 拍摄参数库。供真机详情中选为配套；不单独作为平台规格编码源。同一预设可被多台同族真机引用。"
             )}
             <span class="spacer"></span>
+            <button class="btn btn-primary" type="button" id="add-preset">新增预设</button>
           </div>
           <div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap">
             <select id="pf-cat">
@@ -441,7 +758,7 @@
               <option value="">品牌</option>
               ${presetMakes.map((m) => `<option value="${m}" ${presetFilter.make === m ? "selected" : ""}>${m}</option>`).join("")}
             </select>
-            <input id="pf-q" type="search" placeholder="搜索预设 / 型号" value="${(presetFilter.q || "").replace(/"/g, "&quot;")}" style="min-width:180px" />
+            <input id="pf-q" class="search-fixed" type="search" placeholder="搜索预设 / 型号" value="${(presetFilter.q || "").replace(/"/g, "&quot;")}" />
             <button class="btn btn-sm" type="button" id="pf-search">筛选</button>
           </div>
           <table class="data-table">
@@ -525,6 +842,7 @@
           r.ok ? r.message || "指纹提取完成，校验通过" : V3UI.userError(r) || r.message || "样张校验未通过",
           r.ok ? "ok" : "error"
         );
+        if (r.ok) render(root);
       };
     }
     root.querySelectorAll("[data-detail-device]").forEach((el) => {
@@ -547,6 +865,7 @@
       el.onclick = () => {
         const r = V3Store.validateDevice(el.getAttribute("data-validate"));
         V3App.toast(r.ok ? "重新检测通过（0 Error）" : V3UI.userError(r), r.ok ? "ok" : "error");
+        if (r.ok) render(root);
       };
     });
     root.querySelectorAll("[data-publish]").forEach((el) => {
@@ -592,26 +911,11 @@
     });
     const addBtn = root.querySelector("#add-recipe");
     if (addBtn) {
-      addBtn.onclick = () => {
-        V3UI.openFormDialog({
-          title: "添加新平台规格",
-          confirmText: "添加",
-          fields: [
-            { name: "platform", label: "平台标识", type: "text", value: "amazon", placeholder: "如 amazon / temu" },
-            { name: "name", label: "规格名称", type: "text", value: "", placeholder: "显示给商家的名称" },
-          ],
-          onSubmit: (values) => {
-            const platform = (values.platform || "").trim();
-            const name = (values.name || "").trim() || (platform ? `${platform} 新规格` : "");
-            if (!platform) {
-              V3App.toast("请填写平台标识", "error");
-              return;
-            }
-            const r = V3Store.addRecipe({ platform, name });
-            V3App.toast(r.ok ? "已添加新平台规格" : V3UI.userError(r), r.ok ? "ok" : "error");
-          },
-        });
-      };
+      addBtn.onclick = () => openAddRecipeDialog(root);
+    }
+    const addPresetBtn = root.querySelector("#add-preset");
+    if (addPresetBtn) {
+      addPresetBtn.onclick = () => openAddPresetDialog(root);
     }
     root.querySelectorAll("[data-toggle-recipe]").forEach((el) => {
       el.onclick = () => {

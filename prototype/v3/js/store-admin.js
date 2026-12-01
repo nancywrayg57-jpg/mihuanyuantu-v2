@@ -141,24 +141,39 @@
           sample_exif: {
             Make: "Apple",
             Model: "iPhone 15 Pro",
+            LensMake: "Apple",
             LensModel: "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+            MaxApertureValue: 1.78,
             FocalLength: "6.86 mm",
             FocalLengthIn35mmFormat: "24 mm",
             FNumber: 1.78,
             ExposureTime: "1/120",
             ISO: 64,
+            ExposureMode: "Auto",
             ExposureProgram: "Program AE",
             MeteringMode: "Multi-segment",
             WhiteBalance: "Auto",
+            LightSource: "Auto",
             Flash: "Off, Did not fire",
+            SceneCaptureType: "Standard",
+            SubjectDistance: "0.8",
             ColorSpace: "sRGB",
             ExifImageWidth: 4032,
             ExifImageHeight: 3024,
             Orientation: "Horizontal (normal)",
+            ExposureCompensation: "0",
+            DateTime: "2026:03:12 14:22:08",
             DateTimeOriginal: "2026:03:12 14:22:08",
+            CreateDate: "2026:03:12 14:22:08",
+            ModifyDate: "2026:03:12 14:22:08",
             Software: "17.4.1",
+            Artist: "Demo Photographer",
+            Copyright: "Copyright Demo",
+            ImageDescription: "iPhone 15 Pro product sample",
             GPSLatitude: "31 deg 13' 12.00\" N",
             GPSLongitude: "121 deg 28' 24.00\" E",
+            GPSAltitude: 12,
+            GPSMode: "fixed",
           },
         },
         {
@@ -182,24 +197,39 @@
           sample_exif: {
             Make: "Apple",
             Model: "iPhone 15 Pro",
+            LensMake: "Apple",
             LensModel: "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+            MaxApertureValue: 1.78,
             FocalLength: "6.86 mm",
             FocalLengthIn35mmFormat: "24 mm",
             FNumber: 1.78,
             ExposureTime: "1/100",
             ISO: 80,
+            ExposureMode: "Auto",
             ExposureProgram: "Program AE",
             MeteringMode: "Multi-segment",
             WhiteBalance: "Auto",
+            LightSource: "Auto",
             Flash: "Off, Did not fire",
+            SceneCaptureType: "Standard",
+            SubjectDistance: "1.2",
             ColorSpace: "sRGB",
             ExifImageWidth: 4032,
             ExifImageHeight: 3024,
             Orientation: "Horizontal (normal)",
+            ExposureCompensation: "0",
+            DateTime: "2026:04:02 09:18:33",
             DateTimeOriginal: "2026:04:02 09:18:33",
+            CreateDate: "2026:04:02 09:18:33",
+            ModifyDate: "2026:04:02 09:18:33",
             Software: "17.4.1",
+            Artist: "Demo Photographer",
+            Copyright: "Copyright Demo",
+            ImageDescription: "iPhone 15 Pro product sample B",
             GPSLatitude: "31 deg 13' 12.00\" N",
             GPSLongitude: "121 deg 28' 24.00\" E",
+            GPSAltitude: 12,
+            GPSMode: "fixed",
           },
         },
         {
@@ -223,24 +253,42 @@
           sample_exif: {
             Make: "Sony",
             Model: "ILCE-7M4",
+            LensMake: "Sony",
             LensModel: "FE 24-70mm F2.8 GM II",
+            MaxApertureValue: 2.8,
             FocalLength: "50 mm",
             FocalLengthIn35mmFormat: "50 mm",
+            FocalPlaneXResolution: 5300,
+            FocalPlaneYResolution: 5300,
+            FocalPlaneResolutionUnit: 2,
             FNumber: 2.8,
             ExposureTime: "1/200",
             ISO: 100,
+            ExposureMode: "Manual",
             ExposureProgram: "Manual",
             MeteringMode: "Multi-segment",
             WhiteBalance: "Daylight",
+            LightSource: "Daylight",
             Flash: "Off, Did not fire",
+            SceneCaptureType: "Standard",
+            SubjectDistance: "1.5",
             ColorSpace: "Adobe RGB",
             ExifImageWidth: 7008,
             ExifImageHeight: 4672,
             Orientation: "Horizontal (normal)",
+            ExposureCompensation: "-0.3",
+            DateTime: "2026:02:28 10:05:41",
             DateTimeOriginal: "2026:02:28 10:05:41",
+            CreateDate: "2026:02:28 10:05:41",
+            ModifyDate: "2026:02:28 10:05:41",
             Software: "ILCE-7M4 v2.01",
+            Artist: "Studio Demo",
+            Copyright: "Copyright Studio Demo",
+            ImageDescription: "Sony A7M4 product sample",
             GPSLatitude: null,
             GPSLongitude: null,
+            GPSAltitude: null,
+            GPSMode: "none",
           },
         },
         {
@@ -822,9 +870,21 @@
     });
     (state.deviceTemplates || []).forEach((d) => ensureDeviceDisplayName(d));
     (state.deviceTemplates || []).forEach((d) => {
-      if (!d.sample_exif) {
+      {
         const seedDev = (seed.deviceTemplates || []).find((x) => x.id === d.id);
-        if (seedDev && seedDev.sample_exif) d.sample_exif = { ...seedDev.sample_exif };
+        if (seedDev && seedDev.sample_exif) {
+          if (!d.sample_exif) d.sample_exif = { ...seedDev.sample_exif };
+          else {
+            // 补齐样张 EXIF 缺键（对齐旧仓写入面）
+            Object.keys(seedDev.sample_exif).forEach((k) => {
+              if (!(k in d.sample_exif) || d.sample_exif[k] == null || d.sample_exif[k] === "") {
+                if (seedDev.sample_exif[k] != null && seedDev.sample_exif[k] !== "") {
+                  d.sample_exif[k] = seedDev.sample_exif[k];
+                }
+              }
+            });
+          }
+        }
       }
       if (!Array.isArray(d.companionPresetIds)) d.companionPresetIds = [];
       if (d.companionPresetId != null && d.defaultCompanionPresetId == null) {
@@ -1807,25 +1867,175 @@
     );
   }
 
-  function addRecipe({ platform, name } = {}) {
+  function addRecipe(input = {}) {
     const state = S().getState();
     ensureAdminShape(state);
-    const p = String(platform || "").trim().toLowerCase() || "custom";
-    const n = String(name || "").trim() || `${p} 新规格`;
+    const p = String(input.platform || "").trim().toLowerCase() || "custom";
+    const n = String(input.name || "").trim() || `${p} 新规格`;
     const id = uid("rcp");
+    const defaults = recipeDefaultsForPlatform(p);
+    const enabled = input.enabled === true || input.enabled === "true" || input.enabled === 1;
+    const allowed = Array.isArray(input.allowedDeviceIds)
+      ? input.allowedDeviceIds.map(String)
+      : [];
     const row = {
       id,
       platform: p,
       name: n,
-      enabled: false,
-      hotUpdatedAt: null,
-      allowedDeviceIds: [],
-      ...recipeDefaultsForPlatform(p),
+      enabled,
+      hotUpdatedAt: enabled ? nowIso() : null,
+      allowedDeviceIds: allowed,
+      pureWhiteBg:
+        input.pureWhiteBg === true ||
+        input.pureWhiteBg === "true" ||
+        input.pureWhiteBg === "1" ||
+        input.pureWhiteBg === "yes"
+          ? true
+          : input.pureWhiteBg === false ||
+              input.pureWhiteBg === "false" ||
+              input.pureWhiteBg === "0" ||
+              input.pureWhiteBg === "no"
+            ? false
+            : !!defaults.pureWhiteBg,
+      targetSize: String(input.targetSize != null ? input.targetSize : defaults.targetSize || "").trim() || defaults.targetSize,
+      maxFileSizeMb:
+        input.maxFileSizeMb != null && input.maxFileSizeMb !== ""
+          ? Number(input.maxFileSizeMb)
+          : defaults.maxFileSizeMb,
+      subjectRatio: String(input.subjectRatio != null ? input.subjectRatio : defaults.subjectRatio || "").trim() || defaults.subjectRatio,
+      constraints: String(input.constraints != null ? input.constraints : defaults.constraints || "").trim() || defaults.constraints,
     };
-    state.recipes.push(row);
+    state.recipes.unshift(row);
     pushAdminLedger({ type: "RECIPE_CREATE", recipeId: id, note: `新增平台规格 ${n}` });
     S().emit();
     return { ok: true, recipe: row };
+  }
+
+  /** 新增配套预设（内存写入 V3_CAMERA_PRESETS_405；非 AI 字段） */
+  function addPreset(input = {}) {
+    const state = S().getState();
+    ensureAdminShape(state);
+    const list = global.V3_CAMERA_PRESETS_405;
+    if (!Array.isArray(list)) return { ok: false, message: "预设库未加载" };
+
+    const name = String(input.name || "").trim();
+    const category = String(input.category || "").trim();
+    const camera_make = String(input.camera_make || "").trim();
+    const camera_model = String(input.camera_model || "").trim();
+    const iso = input.iso != null && input.iso !== "" ? input.iso : "";
+    const shutter_speed = String(input.shutter_speed || "").trim();
+    const aperture = input.aperture != null && input.aperture !== "" ? input.aperture : "";
+    const focal_length = input.focal_length != null && input.focal_length !== "" ? input.focal_length : "";
+    const gps_mode = String(input.gps_mode || "").trim() || "none";
+
+    if (!name) return { ok: false, message: "请填写预设名称" };
+    if (!category) return { ok: false, message: "请选择设备类别" };
+    if (!camera_make) return { ok: false, message: "请填写品牌" };
+    if (!camera_model) return { ok: false, message: "请填写型号" };
+    if (iso === "") return { ok: false, message: "请填写 ISO" };
+    if (!shutter_speed) return { ok: false, message: "请填写快门" };
+    if (aperture === "") return { ok: false, message: "请填写光圈" };
+    if (focal_length === "") return { ok: false, message: "请填写焦距" };
+    if (!gps_mode) return { ok: false, message: "请选择 GPS 模式" };
+
+    let gps_latitude = input.gps_latitude;
+    let gps_longitude = input.gps_longitude;
+    let gps_altitude = input.gps_altitude;
+    if (gps_mode === "fixed") {
+      if (gps_latitude === "" || gps_latitude == null) return { ok: false, message: "固定坐标须填写纬度" };
+      if (gps_longitude === "" || gps_longitude == null) return { ok: false, message: "固定坐标须填写经度" };
+      if (gps_altitude === "" || gps_altitude == null) return { ok: false, message: "固定坐标须填写海拔" };
+      gps_latitude = Number(gps_latitude);
+      gps_longitude = Number(gps_longitude);
+      gps_altitude = Number(gps_altitude);
+      if (Number.isNaN(gps_latitude) || Number.isNaN(gps_longitude) || Number.isNaN(gps_altitude)) {
+        return { ok: false, message: "经纬高须为有效数字" };
+      }
+    } else {
+      gps_latitude = null;
+      gps_longitude = null;
+      gps_altitude = null;
+    }
+
+    const maxId = list.reduce((m, p) => Math.max(m, Number(p.id) || 0), 0);
+    const id = maxId + 1;
+    const numOrNull = (v) => {
+      if (v == null || v === "") return null;
+      const n = Number(v);
+      return Number.isNaN(n) ? v : n;
+    };
+
+    const row = {
+      ambient_light: input.ambient_light || null,
+      aperture: numOrNull(aperture),
+      burst_sequence: input.burst_sequence != null && input.burst_sequence !== "" ? input.burst_sequence : null,
+      camera_make,
+      camera_model,
+      category,
+      color_depth: numOrNull(input.color_depth),
+      color_mode: input.color_mode || null,
+      color_space: input.color_space || null,
+      color_temperature: numOrNull(input.color_temperature),
+      compression_ratio: numOrNull(input.compression_ratio),
+      description: input.description || "",
+      ev_value: numOrNull(input.ev_value),
+      exposure_compensation:
+        input.exposure_compensation != null && input.exposure_compensation !== ""
+          ? input.exposure_compensation
+          : null,
+      exposure_mode: input.exposure_mode || null,
+      file_number: input.file_number != null && input.file_number !== "" ? input.file_number : null,
+      flash_mode: input.flash_mode || null,
+      focal_length: numOrNull(focal_length),
+      focal_length_equiv: numOrNull(input.focal_length_equiv),
+      focal_plane_res_unit: numOrNull(input.focal_plane_res_unit),
+      focal_plane_x_res: numOrNull(input.focal_plane_x_res),
+      focal_plane_y_res: numOrNull(input.focal_plane_y_res),
+      focus_distance: input.focus_distance != null && input.focus_distance !== "" ? input.focus_distance : null,
+      gps_mode,
+      gps_latitude,
+      gps_longitude,
+      gps_altitude,
+      id,
+      image_description: input.image_description || null,
+      image_format: input.image_format || null,
+      image_height: numOrNull(input.image_height),
+      image_orientation: input.image_orientation || null,
+      image_width: numOrNull(input.image_width),
+      is_default: 0,
+      is_public: input.is_public === true || input.is_public === "true" || input.is_public === "1" ? 1 : 0,
+      iso: numOrNull(iso),
+      iso_range: input.iso_range || null,
+      keywords: input.keywords || null,
+      lens_make: input.lens_make || null,
+      lens_max_aperture: numOrNull(input.lens_max_aperture),
+      lens_model: input.lens_model || null,
+      maker_note_template: input.maker_note_template || null,
+      metering_mode: input.metering_mode || null,
+      name,
+      noise_reduction: numOrNull(input.noise_reduction),
+      pixel_density: numOrNull(input.pixel_density) != null ? numOrNull(input.pixel_density) : 72,
+      raw_version: input.raw_version != null && input.raw_version !== "" ? input.raw_version : null,
+      scene_mode: input.scene_mode || null,
+      scene_type: input.scene_type || null,
+      sensor_size: input.sensor_size || null,
+      sensor_type: input.sensor_type || null,
+      sharpening: numOrNull(input.sharpening),
+      shutter_speed,
+      shutter_type: input.shutter_type || null,
+      software: input.software || null,
+      stabilization: input.stabilization || null,
+      white_balance: input.white_balance || null,
+      author: input.author || null,
+      copyright: input.copyright || null,
+    };
+
+    list.unshift(row);
+    if (!state.cameraPresetState) state.cameraPresetState = {};
+    state.cameraPresetState[String(id)] = { enabled: true };
+    pushAdminLedger({ type: "PRESET_CREATE", presetId: id, note: `新增配套预设 ${name}` });
+    S().emit();
+    return { ok: true, preset: row };
   }
 
   // —— Monitor PG-011 ——
@@ -1939,98 +2149,7 @@
     return { ok: true, applied: true };
   }
 
-  // —— Merchant tickets（复用 appeals，管理端可见）——
-  function listMyTickets() {
-    const state = S().getState();
-    ensureAdminShape(state);
-    const session = state.session || {};
-    const email = session.email || "";
-    const tenant = session.tenantName || "";
-    return (state.appeals || []).filter((a) => {
-      if (a.submitterEmail && email && a.submitterEmail === email) return true;
-      if (tenant && a.tenant === tenant) return true;
-      return false;
-    });
-  }
-
-  function createMerchantTicket(payload) {
-    const state = S().getState();
-    ensureAdminShape(state);
-    const session = state.session;
-    if (!session || session.role !== "rp_merchant") {
-      return { ok: false, code: "ERR_ROLE_FORBIDDEN", message: "仅商家可提交工单" };
-    }
-    const p = payload || {};
-    const type = String(p.type || "").trim();
-    const summary = String(p.summary || "").trim();
-    const allowed = ["LOCK_IMAGE", "UNFREEZE", "CREDIT_ISSUE", "ACCOUNT_ISSUE", "OTHER"];
-    if (!allowed.includes(type)) return { ok: false, code: "VALIDATION_ERROR", message: "请选择工单类型" };
-    if (!summary) return { ok: false, code: "VALIDATION_ERROR", message: "请填写错误摘要" };
-    const shots = Array.isArray(p.screenshots) ? p.screenshots.slice(0, 6) : [];
-    const ticket = {
-      id: uid("APL"),
-      tenant: session.tenantName || "—",
-      submitterEmail: session.email || "",
-      submitterName: session.displayName || session.email || "",
-      type,
-      status: "OPEN",
-      summary,
-      description: String(p.description || "").trim(),
-      screenshots: shots.map((s) => ({
-        name: s.name || "screenshot",
-        url: s.url || "",
-      })),
-      createdAt: nowIso(),
-      updatedAt: nowIso(),
-    };
-    state.appeals.unshift(ticket);
-    pushSystemLog({
-      type: "TICKET_CREATE",
-      actor: session.email,
-      message: `商家提交工单 ${ticket.id} · ${type}`,
-    });
-    S().emit();
-    return { ok: true, ticket };
-  }
-
-  function getTicket(id) {
-    const state = S().getState();
-    ensureAdminShape(state);
-    return (state.appeals || []).find((a) => a.id === id) || null;
-  }
-
-  // —— Appeals PG-013 ——
-  function advanceAppeal(id, nextStatus) {
-    const state = S().getState();
-    const a = state.appeals.find((x) => x.id === id);
-    if (!a) return { ok: false, message: "工单不存在" };
-    a.status = nextStatus;
-    a.updatedAt = nowIso();
-    const write = nextStatus === "RESOLVED_UNFROZEN" || nextStatus === "CORRECTED";
-    const statusZh =
-      (global.V3UI && V3UI.appealStatusLabel(nextStatus)) || nextStatus;
-    pushAdminLedger({
-      type: "APPEAL_ADVANCE",
-      appealId: id,
-      note: `申诉状态 → ${statusZh}`,
-      nd004: write,
-    });
-    if (write) {
-      pushAudit({ type: "ND004_DEMO_WRITE", action: nextStatus, appealId: id });
-      if (nextStatus === "RESOLVED_UNFROZEN") {
-        state.orders.forEach((o) => {
-          if (o.status === "FROZEN_DISPUTE") o.status = "SANDBOX_PAID";
-        });
-        if (typeof S().unfreezeSubscriptionFromAppeal === "function") {
-          S().unfreezeSubscriptionFromAppeal();
-        } else if (state.subscription && state.subscription.status === "FROZEN_DISPUTE") {
-          state.subscription.status = "ACTIVE";
-        }
-      }
-    }
-    S().emit();
-    return { ok: true, nd004: write };
-  }
+  // Ticket workflow is provided by store-tickets.js after the base store loads.
 
   // —— Security PG-014 ——
   function toggleSecurityItem(id, done) {
@@ -2072,6 +2191,8 @@
     unpublishDevice,
     toggleRecipe,
     addRecipe,
+    addPreset,
+    recipeDefaultsForPlatform,
     setEgress,
     injectMonitorAlert,
     injectMarginTrip,
@@ -2079,10 +2200,6 @@
     reviewVoucher,
     reviewInvoice,
     adjustOrderCredits,
-    advanceAppeal,
-    listMyTickets,
-    createMerchantTicket,
-    getTicket,
     toggleSecurityItem,
     pushAdminLedger,
     recordTaskCreditLedger,

@@ -54,8 +54,8 @@
     const active = batch.tasks.find((t) => t.id === activeTaskId) || null;
     let report = null;
     if (withReport && active) {
-      if (active.reportId && V3Store.getReport) report = V3Store.getReport(active.reportId);
-      if (!report && V3Store.ensureTaskReport) report = V3Store.ensureTaskReport(active, batch);
+      if (V3Store.ensureTaskReport) report = V3Store.ensureTaskReport(active, batch);
+      else if (active.reportId && V3Store.getReport) report = V3Store.getReport(active.reportId);
     }
     const reportHtml =
       withReport && V3UI.renderReportBodyHtml

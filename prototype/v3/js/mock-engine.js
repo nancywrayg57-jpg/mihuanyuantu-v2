@@ -22,8 +22,15 @@
       },
       { key: "size", label: "尺寸体积", status: "ok", detail: "< 3.00 MB" },
       { key: "exif_dqt", label: "EXIF-DQT", status: "ok", detail: "模板匹配" },
-      { key: "l1", label: "L1 本地取证", status: "ok", detail: "PASS" },
-      { key: "max", label: "MAX 验真", status: "muted", detail: "未启用" },
+      {
+        key: "exif_validate",
+        label: "样张校验",
+        status: "ok",
+        detail: "exiftool -validate 0 Error",
+      },
+      { key: "l1", label: "L1 本地数学质检", status: "ok", detail: "通过" },
+      { key: "l2", label: "L2 视觉复核", status: "ok", detail: "通过" },
+      { key: "l3", label: "L3 外部双盲验真", status: "muted", detail: "本档未启用" },
     ];
   }
 
@@ -31,7 +38,8 @@
     return [
       ...lampsStandard(skipWhiteBg).slice(0, 4),
       { key: "ssim", label: "SSIM/OCR", status: "ok", detail: "SSIM≥0.96 · OCR≥98%" },
-      { key: "max", label: "MAX 验真", status: "muted", detail: "未启用" },
+      { key: "l2", label: "L2 视觉复核", status: "ok", detail: "通过" },
+      { key: "l3", label: "L3 外部双盲验真", status: "muted", detail: "本档未启用" },
     ];
   }
 
@@ -39,25 +47,30 @@
     if (scenario === "full") {
       return [
         { key: "white_bg", label: "白底四角", status: "ok", detail: "RGB(255,255,255)" },
-        { key: "l1", label: "L1", status: "ok", detail: "PASS" },
-        { key: "sightengine", label: "Sightengine", status: "ok", detail: "0.91" },
-        { key: "hive", label: "Hive", status: "ok", detail: "0.88" },
-        { key: "max", label: "MAX 双盲", status: "ok", detail: "双引擎通过" },
+        { key: "l1", label: "L1 本地数学质检", status: "ok", detail: "通过" },
+        { key: "l2", label: "L2 视觉复核", status: "ok", detail: "通过" },
+        { key: "ext_a", label: "外部验真 A", status: "ok", detail: "0.91" },
+        { key: "ext_b", label: "外部验真 B", status: "ok", detail: "0.88" },
+        { key: "max", label: "L3 外部双盲", status: "ok", detail: "双通道通过" },
       ];
     }
     if (scenario === "single") {
       return [
         { key: "white_bg", label: "白底四角", status: "ok", detail: "RGB(255,255,255)" },
-        { key: "sightengine", label: "Sightengine", status: "warn", detail: "TIMEOUT" },
-        { key: "hive", label: "Hive", status: "ok", detail: "0.87（单引擎）" },
-        { key: "max", label: "MAX 降级", status: "warn", detail: "单引擎通过 · 退 1 积分" },
+        { key: "l1", label: "L1 本地数学质检", status: "ok", detail: "通过" },
+        { key: "l2", label: "L2 视觉复核", status: "ok", detail: "通过" },
+        { key: "ext_a", label: "外部验真 A", status: "warn", detail: "超时未返回" },
+        { key: "ext_b", label: "外部验真 B", status: "ok", detail: "0.87" },
+        { key: "max", label: "L3 降级", status: "warn", detail: "单引擎降级 · 退 1 积分" },
       ];
     }
     return [
       { key: "white_bg", label: "白底四角", status: "ok", detail: "Pro 成图保留" },
-      { key: "sightengine", label: "Sightengine", status: "danger", detail: "服务异常" },
-      { key: "hive", label: "Hive", status: "danger", detail: "超时" },
-      { key: "max", label: "MAX 降级", status: "warn", detail: "双引擎超时 · 退 2 积分 · 保留 Pro" },
+      { key: "l1", label: "L1 本地数学质检", status: "ok", detail: "通过" },
+      { key: "l2", label: "L2 视觉复核", status: "ok", detail: "通过" },
+      { key: "ext_a", label: "外部验真 A", status: "danger", detail: "服务异常" },
+      { key: "ext_b", label: "外部验真 B", status: "danger", detail: "超时未返回" },
+      { key: "max", label: "L3 降级", status: "warn", detail: "双引擎超时 · 退 2 积分 · 保留 Pro" },
     ];
   }
 
@@ -87,9 +100,18 @@
   }
 
   function finishSuccess(Store, b, t, lamps, consumeAmount) {
+    const prepared = Store.prepareMockTaskOutput(t, b);
+    if (!prepared.ok) {
+      finishFail(Store, b, t, prepared.code, prepared.message);
+      Store.recalcStats(b);
+      Store.maybeFinalize(b);
+      return false;
+    }
     t.status = "SUCCESS";
     t.error = null;
-    t.lamps = lamps;
+    const sizeCheck = Store.outputSizeCheck(t, b);
+    t.lamps = lamps.filter((lamp) => lamp.key !== "size");
+    t.lamps.push({ key: "size", label: "尺寸体积", status: sizeCheck.pass === false ? "danger" : sizeCheck.pass == null ? "warn" : "ok", detail: sizeCheck.detail });
     if (t.creditState === "RESERVED") {
       const amt = consumeAmount != null ? consumeAmount : t.credit;
       const refund = Math.max(0, t.credit - amt);
@@ -241,7 +263,7 @@
         t.degradeTo = "standard";
         pushTimeline(t, "GPU_BACKLOG", "排队超过阈值");
         pushTimeline(t, "DEGRADE_STANDARD", "降级 Standard · 退差额 2");
-        finishSuccess(Store, b, t, lampsStandard(!!t.skipWhiteBg), 1);
+        if (finishSuccess(Store, b, t, lampsStandard(!!t.skipWhiteBg), 1) === false) return;
         t.lamps.push({
           key: "degrade",
           label: "Pro 降级",
@@ -251,26 +273,26 @@
         if (Store.saveTaskReport) Store.saveTaskReport(t, { tier: "standard" }, b);
       } else if (b.tier === "pro") {
         pushTimeline(t, "PRO_DONE", "GPU ISP + 保真门禁");
-        finishSuccess(Store, b, t, lampsPro(!!t.skipWhiteBg), t.credit);
+        if (finishSuccess(Store, b, t, lampsPro(!!t.skipWhiteBg), t.credit) === false) return;
         if (Store.saveTaskReport) Store.saveTaskReport(t, { tier: "pro" }, b);
       } else if (b.tier === "max") {
         const scenario = t.maxScenario || "full";
         if (scenario === "full") {
           pushTimeline(t, "MAX_DUAL_OK", "双盲通过 · 扣 5");
-          finishSuccess(Store, b, t, lampsMax("full"), 5);
+          if (finishSuccess(Store, b, t, lampsMax("full"), 5) === false) return;
         } else if (scenario === "single") {
           pushTimeline(t, "MAX_SINGLE_FAIL", "单引擎故障 · 退 1");
-          finishSuccess(Store, b, t, lampsMax("single"), 4);
+          if (finishSuccess(Store, b, t, lampsMax("single"), 4) === false) return;
         } else {
           pushTimeline(t, "MAX_DUAL_TIMEOUT", "双超时 · 保留 Pro · 退 2");
           t.resultThumb = t.resultThumb; // keep Pro-looking out
-          finishSuccess(Store, b, t, lampsMax("dual"), 3);
+          if (finishSuccess(Store, b, t, lampsMax("dual"), 3) === false) return;
         }
         if (Store.saveTaskReport) Store.saveTaskReport(t, { scenario, tier: "max" }, b);
         else if (Store.saveMaxReport) Store.saveMaxReport(t, scenario, b);
       } else {
         pushTimeline(t, "STANDARD_DONE", "CPU ISP");
-        finishSuccess(Store, b, t, lampsStandard(!!t.skipWhiteBg), t.credit);
+        if (finishSuccess(Store, b, t, lampsStandard(!!t.skipWhiteBg), t.credit) === false) return;
         if (Store.saveTaskReport) Store.saveTaskReport(t, { tier: "standard" }, b);
       }
 

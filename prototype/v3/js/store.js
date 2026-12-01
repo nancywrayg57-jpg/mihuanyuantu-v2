@@ -480,17 +480,20 @@
     return state.ui.selectedAssetIds.length;
   }
 
-  function setRecipe(platform, tier) {
+  function setRecipe(platform, tier, recipeId) {
     const cur = state.ui.recipe || { platform: "amazon", tier: "standard" };
-    state.ui.recipe = {
+    const next = {
       platform: platform != null ? platform : cur.platform,
       tier: tier != null ? tier : cur.tier,
     };
+    if (recipeId !== undefined) next.recipeId = recipeId || null;
+    else if (cur.recipeId != null) next.recipeId = cur.recipeId;
+    state.ui.recipe = next;
     emit();
   }
 
-  function setPlatform(platform) {
-    setRecipe(platform, state.ui.recipe?.tier);
+  function setPlatform(platform, recipeId) {
+    setRecipe(platform, state.ui.recipe?.tier, recipeId);
   }
 
   function setTier(tier) {

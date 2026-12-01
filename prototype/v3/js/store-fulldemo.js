@@ -88,13 +88,10 @@
     if (state.ui.selectedDeviceId === undefined) state.ui.selectedDeviceId = null;
     if (state.ui.homeRecentDays == null) state.ui.homeRecentDays = 7;
     if (!state.tenantSettings) state.tenantSettings = {};
-    // 作废 1/7/30 时间窗；改为日历选日 captureDate (YYYY-MM-DD)
+    // 作废用户选日 / 1·7·30 时间窗；拍摄时间由预设或样张解析
     delete state.ui.captureTimeWindowDays;
+    delete state.ui.captureDate;
     delete state.tenantSettings.captureTimeWindowDays;
-    if (state.ui.captureDate === undefined) state.ui.captureDate = null;
-    if (state.ui.captureDate && !isValidCaptureDate(state.ui.captureDate)) {
-      state.ui.captureDate = null;
-    }
     if (!state.photoParams) state.photoParams = {};
     if (!state.photoSnapshots) state.photoSnapshots = [];
     if (!state.dualSignQueue) state.dualSignQueue = [];
@@ -215,9 +212,12 @@
   function setSelectedDevice(deviceId) {
     const state = S().getState();
     ensureFullDemo(state);
+    const uiRecipe = state.ui.recipe || {};
     const recipe =
-      (state.recipes || []).find((r) => r.platform === (state.ui.recipe || {}).platform && r.enabled !== false) ||
-      (state.recipes || []).find((r) => r.platform === (state.ui.recipe || {}).platform);
+      (uiRecipe.recipeId &&
+        (state.recipes || []).find((r) => r.id === uiRecipe.recipeId)) ||
+      (state.recipes || []).find((r) => r.platform === uiRecipe.platform && r.enabled !== false) ||
+      (state.recipes || []).find((r) => r.platform === uiRecipe.platform);
     if (!recipe) return { ok: false, message: "请先选择平台规格" };
     if (!deviceId) {
       state.ui.selectedDeviceId = null;
@@ -268,78 +268,196 @@
     return setCameraPreset(p.id);
   }
 
-  function todayYmd() {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-      now.getDate()
-    ).padStart(2, "0")}`;
-  }
-
-  /** YYYY-MM-DD；禁止未来日 */
-  function isValidCaptureDate(ymd) {
-    const s = String(ymd || "").trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-    const [y, m, d] = s.split("-").map(Number);
-    const dt = new Date(y, m - 1, d);
-    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return false;
-    return s <= todayYmd();
-  }
-
-  function setCaptureDate(ymd) {
-    const state = S().getState();
-    ensureFullDemo(state);
-    const s = String(ymd || "").trim();
-    if (!s) {
-      state.ui.captureDate = null;
-      S().emit();
-      return { ok: false, message: "请选择拍摄日期" };
+  function pickExifVal() {
+    for (let i = 0; i < arguments.length; i++) {
+      const v = arguments[i];
+      if (v != null && v !== "") return v;
     }
-    if (!isValidCaptureDate(s)) {
-      return { ok: false, message: "拍摄日期无效或不可选择未来日期" };
-    }
-    state.ui.captureDate = s;
-    S().emit();
-    return { ok: true };
+    return null;
   }
 
+  /** 预设优先拍摄时间字段（405 库当前无此类字段）；否则回落样张 */
+  function resolveSourceDateTime(device, companionPreset) {
+    const p = companionPreset || {};
+    const fromPreset = pickExifVal(
+      p.datetime_original,
+      p.DateTimeOriginal,
+      p.capture_datetime,
+      p.shoot_datetime,
+      p.taken_at
+    );
+    if (fromPreset) return { source: "preset", raw: String(fromPreset) };
+    const sample = (device && device.sample_exif) || {};
+    const fromSample = pickExifVal(sample.DateTimeOriginal, sample.CreateDate, sample.ModifyDate);
+    if (fromSample) return { source: "sample", raw: String(fromSample) };
+    return { source: null, raw: null };
+  }
+
+  function parseExifDateToParts(raw) {
+    const m = String(raw || "").match(/(\d{4})[:\-](\d{2})[:\-](\d{2})/);
+    if (!m) return null;
+    return { y: m[1], mo: m[2], d: m[3], ymd: `${m[1]}-${m[2]}-${m[3]}` };
+  }
+
+  /**
+   * 配套预设优先，缺项回落真机 sample_exif。
+   * 对照旧仓 `exifToolWriter.ts` 预设→EXIF 写入面全量对齐（原型快照；空值保留 null 展示「无」）。
+   * 不写：ThumbnailImage / ImageUniqueID / SubSec* 等运行时生成项。
+   */
+  function buildSharedShootParams(device, companionPreset) {
+    const sample = (device && device.sample_exif) || {};
+    const p = companionPreset || {};
+    const focal =
+      p.focal_length != null && p.focal_length !== ""
+        ? `${p.focal_length} mm`
+        : sample.FocalLength || null;
+    const focal35 =
+      p.focal_length_equiv != null && p.focal_length_equiv !== ""
+        ? `${p.focal_length_equiv} mm`
+        : sample.FocalLengthIn35mmFormat || null;
+    const fnumber = pickExifVal(p.aperture, sample.FNumber);
+    const exposureTime = pickExifVal(p.shutter_speed, sample.ExposureTime);
+    const exposureMode = pickExifVal(p.exposure_mode, sample.ExposureMode, sample.ExposureProgram);
+    const whiteBalance = pickExifVal(p.white_balance, sample.WhiteBalance);
+    const gpsMode = String(p.gps_mode || sample.GPSMode || "").toLowerCase();
+    const skipGps = gpsMode === "none";
+    // 旧仓 getCameraSpec 回落：预设/样张无焦平面时按机型补默认
+    const modelKey = String(
+      pickExifVal(p.camera_model, device && device.device_model, sample.Model) || ""
+    ).toLowerCase();
+    const fpFallback = /iphone/.test(modelKey)
+      ? { x: 4032 / 5.76, y: 3024 / 4.29, unit: 2 }
+      : /ilce|a7/.test(modelKey)
+        ? { x: 5300, y: 5300, unit: 2 }
+        : null;
+    return {
+      // 基础 IFD / 设备
+      Make: pickExifVal(p.camera_make, device && device.device_brand, sample.Make),
+      Model: pickExifVal(p.camera_model, device && device.device_model, sample.Model),
+      Software: pickExifVal(p.software, sample.Software),
+      Artist: pickExifVal(p.author, sample.Artist),
+      Copyright: pickExifVal(p.copyright, sample.Copyright),
+      ImageDescription: pickExifVal(p.image_description, sample.ImageDescription),
+      Orientation: pickExifVal(p.image_orientation, sample.Orientation),
+      XResolution: pickExifVal(sample.XResolution, 72),
+      YResolution: pickExifVal(sample.YResolution, 72),
+      ResolutionUnit: pickExifVal(sample.ResolutionUnit, 2),
+      // 曝光
+      FNumber: fnumber,
+      ApertureValue: fnumber,
+      ExposureTime: exposureTime,
+      ShutterSpeedValue: exposureTime,
+      ISO: pickExifVal(p.iso, sample.ISO, sample.ISOSpeedRatings),
+      FocalLength: focal,
+      FocalLengthIn35mmFormat: focal35,
+      ExposureCompensation: pickExifVal(
+        p.exposure_compensation,
+        p.ev_value != null ? String(p.ev_value) : null,
+        sample.ExposureCompensation,
+        sample.ExposureBiasValue
+      ),
+      ExposureBiasValue: pickExifVal(
+        p.exposure_compensation,
+        p.ev_value != null ? String(p.ev_value) : null,
+        sample.ExposureBiasValue,
+        sample.ExposureCompensation
+      ),
+      ExposureMode: exposureMode,
+      ExposureProgram: pickExifVal(sample.ExposureProgram, exposureMode),
+      MeteringMode: pickExifVal(p.metering_mode, sample.MeteringMode),
+      WhiteBalance: whiteBalance,
+      LightSource: pickExifVal(sample.LightSource, whiteBalance),
+      Flash: pickExifVal(p.flash_mode, sample.Flash),
+      SceneCaptureType: pickExifVal(p.scene_mode, p.scene_type, sample.SceneCaptureType),
+      // 镜头 / 焦平面
+      LensMake: pickExifVal(p.lens_make, sample.LensMake),
+      LensModel: pickExifVal(p.lens_model, sample.LensModel),
+      MaxApertureValue: pickExifVal(p.lens_max_aperture, sample.MaxApertureValue),
+      FocalPlaneXResolution: pickExifVal(
+        p.focal_plane_x_res,
+        sample.FocalPlaneXResolution,
+        fpFallback && fpFallback.x
+      ),
+      FocalPlaneYResolution: pickExifVal(
+        p.focal_plane_y_res,
+        sample.FocalPlaneYResolution,
+        fpFallback && fpFallback.y
+      ),
+      FocalPlaneResolutionUnit: pickExifVal(
+        p.focal_plane_res_unit,
+        sample.FocalPlaneResolutionUnit,
+        fpFallback && fpFallback.unit,
+        2
+      ),
+      SubjectDistance: pickExifVal(p.focus_distance, sample.SubjectDistance),
+      ShutterType: pickExifVal(p.shutter_type, sample.ShutterType),
+      // 色彩 / 成像常见参数（写入 captureExif；旧版部分未映射，原型按产品口径补齐）
+      ColorSpace: pickExifVal(p.color_space, sample.ColorSpace),
+      ColorTemperature: pickExifVal(p.color_temperature, sample.ColorTemperature),
+      ColorMode: pickExifVal(p.color_mode, sample.ColorMode),
+      ColorDepth: pickExifVal(p.color_depth, sample.ColorDepth),
+      Sharpness: pickExifVal(p.sharpening, sample.Sharpness),
+      NoiseReduction: pickExifVal(p.noise_reduction, sample.NoiseReduction),
+      Stabilization: pickExifVal(p.stabilization, sample.Stabilization),
+      AmbientLight: pickExifVal(p.ambient_light, sample.AmbientLight),
+      ImageFormat: pickExifVal(p.image_format, sample.ImageFormat),
+      PixelDensity: pickExifVal(p.pixel_density, sample.PixelDensity),
+      CompressionRatio: pickExifVal(p.compression_ratio, sample.CompressionRatio),
+      SensorType: pickExifVal(p.sensor_type, sample.SensorType),
+      SensorSize: pickExifVal(p.sensor_size, sample.SensorSize),
+      ExifImageWidth: pickExifVal(p.image_width, sample.ExifImageWidth),
+      ExifImageHeight: pickExifVal(p.image_height, sample.ExifImageHeight),
+      // GPS（gps_mode=none 时不写坐标）
+      GPSLatitude: skipGps ? null : pickExifVal(p.gps_latitude, sample.GPSLatitude),
+      GPSLongitude: skipGps ? null : pickExifVal(p.gps_longitude, sample.GPSLongitude),
+      GPSAltitude: skipGps ? null : pickExifVal(p.gps_altitude, sample.GPSAltitude),
+      GPSMode: pickExifVal(p.gps_mode, sample.GPSMode),
+    };
+  }
+
+  /** @deprecated 用户选日 / 时间窗均已作废 */
+  function setCaptureDate() {
+    return { ok: false, message: "拍摄时间由配套预设或真机样张提供，无需用户选择" };
+  }
   function getCaptureDate() {
-    const state = S().getState();
-    ensureFullDemo(state);
-    const s = state.ui.captureDate;
-    return isValidCaptureDate(s) ? s : null;
+    return null;
   }
-
-  /** @deprecated 时间窗已作废；保留空操作避免旧调用炸 */
   function setCaptureTimeWindow() {
-    return { ok: false, message: "拍摄时间窗已改为日历选日，请使用拍摄日期" };
+    return { ok: false, message: "拍摄时间窗已作废" };
   }
   function getCaptureTimeWindow() {
     return null;
   }
 
-  /** 同批：共享拍摄参数模板；日期=用户选定 D；时分秒张间不同 */
-  function buildBatchShootExif({ device, companionPreset, captureDate, count }) {
-    const dateStr = isValidCaptureDate(captureDate) ? captureDate : null;
-    if (!dateStr) {
-      return { ok: false, message: "请选择拍摄日期", captureDate: null, perTask: [], sharedShootParams: null };
+  /**
+   * 同批：共享拍摄参数；日期同源同日；时分秒张间不同。
+   * 时间源：① 预设拍摄时间字段 ② 样张 DateTimeOriginal；皆无则阻断。
+   */
+  function buildBatchShootExif({ device, companionPreset, count }) {
+    const resolved = resolveSourceDateTime(device, companionPreset);
+    if (!resolved.raw) {
+      return {
+        ok: false,
+        message: "缺少拍摄时间",
+        code: "CAPTURE_TIME_MISSING",
+        captureDate: null,
+        perTask: [],
+        sharedShootParams: null,
+      };
     }
-    const [y, m, dd] = dateStr.split("-");
-    const sample = (device && device.sample_exif) || {};
-    const p = companionPreset || {};
-    const shared = {
-      ISO: p.iso != null ? p.iso : sample.ISO || sample.ISOSpeedRatings || 100,
-      FNumber: p.aperture != null ? p.aperture : sample.FNumber || 1.8,
-      ExposureTime: p.shutter_speed || sample.ExposureTime || "1/120",
-      WhiteBalance: p.white_balance || sample.WhiteBalance || "Auto",
-      ImageWidth: p.image_width || sample.ExifImageWidth || 4032,
-      ImageHeight: p.image_height || sample.ExifImageHeight || 3024,
-      Artist: p.artist || sample.Artist || sample.Software || "—",
-      GPSAltitude: sample.GPSAltitude != null ? sample.GPSAltitude : null,
-      GPSLatitude: sample.GPSLatitude != null ? sample.GPSLatitude : null,
-      GPSLongitude: sample.GPSLongitude != null ? sample.GPSLongitude : null,
-      Make: (device && device.device_brand) || p.camera_make || sample.Make || "",
-      Model: (device && device.device_model) || p.camera_model || sample.Model || "",
-    };
+    const parts = parseExifDateToParts(resolved.raw);
+    if (!parts) {
+      return {
+        ok: false,
+        message: "缺少拍摄时间",
+        code: "CAPTURE_TIME_MISSING",
+        captureDate: null,
+        perTask: [],
+        sharedShootParams: null,
+      };
+    }
+    const { y, mo, d, ymd } = parts;
+    const shared = buildSharedShootParams(device, companionPreset);
     const used = new Set();
     const list = [];
     const n = Math.max(0, Number(count) || 0);
@@ -357,9 +475,10 @@
         guard++;
       } while (used.has(key) && guard < 400);
       used.add(key);
-      const stamp = `${y}:${m}:${dd} ${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+      const stamp = `${y}:${mo}:${d} ${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
       list.push({
         ...shared,
+        DateTime: stamp,
         DateTimeOriginal: stamp,
         CreateDate: stamp,
         ModifyDate: stamp,
@@ -368,8 +487,9 @@
     list.sort((a, b) => String(a.DateTimeOriginal).localeCompare(String(b.DateTimeOriginal)));
     return {
       ok: true,
-      captureDate: dateStr,
-      captureDay: dateStr,
+      captureDate: ymd,
+      captureDay: ymd,
+      captureTimeSource: resolved.source,
       sharedShootParams: shared,
       perTask: list,
     };
@@ -556,6 +676,88 @@
     return { ok: true };
   }
 
+  // A batch keeps the chosen platform contract, independently of camera/sample EXIF.
+  function parseOutputSize(value) {
+    const match = String(value || "").trim().match(/^(\d+)\s*[×xX]\s*(\d+)$/);
+    if (!match) return null;
+    const width = Number(match[1]);
+    const height = Number(match[2]);
+    return Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0
+      ? { width, height }
+      : null;
+  }
+
+  function snapshotRecipe(recipe) {
+    if (!recipe || !parseOutputSize(recipe.targetSize)) return null;
+    return {
+      id: recipe.id,
+      platform: recipe.platform,
+      name: recipe.name,
+      version: recipe.version || recipe.hotUpdatedAt || recipe.updatedAt || null,
+      snapshotAt: nowIso(),
+      targetSize: recipe.targetSize,
+      maxFileSizeMb: recipe.maxFileSizeMb,
+      pureWhiteBg: recipe.pureWhiteBg,
+    };
+  }
+
+  function prepareMockTaskOutput(task, batch) {
+    const recipe = batch && batch.recipeSnapshot;
+    const size = recipe && parseOutputSize(recipe.targetSize);
+    if (!size) {
+      return { ok: false, code: "OUTPUT_SPEC_INVALID", message: "缺少有效的平台规格快照，请重新提交批次" };
+    }
+    if (!task.sourceCaptureExif) task.sourceCaptureExif = { ...(task.captureExif || batch.sharedShootParams || {}) };
+    task.outputImage = {
+      ...size,
+      byteSize: null, // The prototype does not encode or measure a real output file.
+      simulated: true,
+      recipeId: recipe.id,
+      recipeVersion: recipe.version,
+    };
+    task.captureExif = {
+      ...(task.captureExif || batch.sharedShootParams || {}),
+      ExifImageWidth: size.width,
+      ExifImageHeight: size.height,
+      ImageWidth: size.width,
+      ImageHeight: size.height,
+    };
+    return { ok: true, output: task.outputImage };
+  }
+
+  function outputSizeCheck(task, batch) {
+    const recipe = batch && batch.recipeSnapshot;
+    const target = recipe && parseOutputSize(recipe.targetSize);
+    const output = task && task.outputImage;
+    const exif = (task && task.captureExif) || {};
+    const hasSize = output && Number.isSafeInteger(output.width) && output.width > 0 &&
+      Number.isSafeInteger(output.height) && output.height > 0;
+    const dimensionsMatch = hasSize && target
+      ? output.width === target.width && output.height === target.height
+      : null;
+    const exifMatches = hasSize
+      ? Number(exif.ExifImageWidth) === output.width && Number(exif.ExifImageHeight) === output.height &&
+        (exif.ImageWidth == null || Number(exif.ImageWidth) === output.width) &&
+        (exif.ImageHeight == null || Number(exif.ImageHeight) === output.height)
+      : null;
+    const maxMb = recipe && Number(recipe.maxFileSizeMb);
+    const hasBytes = output && typeof output.byteSize === "number" && Number.isFinite(output.byteSize) && output.byteSize >= 0;
+    const bytesMatch = hasBytes && maxMb > 0 ? output.byteSize < maxMb * 1024 * 1024 : null;
+    const pass = dimensionsMatch === false || exifMatches === false || bytesMatch === false
+      ? false
+      : dimensionsMatch === true && exifMatches === true && bytesMatch === true ? true : null;
+    const sizeText = hasSize ? `${output.width}×${output.height}${output.simulated ? "（模拟成图）" : ""}` : "成图尺寸未记录";
+    const targetText = target ? `${target.width}×${target.height}` : "规格快照缺失";
+    const bytesText = hasBytes
+      ? `${(output.byteSize / 1024 / 1024).toFixed(2)} MB`
+      : "实际文件体积未测量";
+    return {
+      label: "尺寸 / 体积",
+      pass,
+      detail: `${sizeText}；目标 ${targetText}；${dimensionsMatch === true ? "尺寸匹配" : dimensionsMatch === false ? "尺寸不匹配" : "尺寸待核验"}；${bytesText}（上限 ${maxMb > 0 ? `${maxMb} MB` : "未配置"}）${exifMatches === false ? "；EXIF 与输出尺寸不一致" : ""}`,
+    };
+  }
+
   // wrap createBatch: Pro/MAX + batch limit + cost
   const originalCreateBatch = S().createBatch;
   function createBatchFull() {
@@ -576,6 +778,9 @@
 
     const recipe = state.ui.recipe;
     const recipeRow =
+      (recipe &&
+        recipe.recipeId &&
+        (state.recipes || []).find((r) => r.id === recipe.recipeId)) ||
       (state.recipes || []).find((r) => r.platform === recipe.platform && r.enabled !== false) ||
       (state.recipes || []).find((r) => r.platform === recipe.platform);
     const allowed = recipeRow && S().listAllowedDevicesForRecipe
@@ -594,6 +799,10 @@
     const device = allowed.find((d) => d.id === state.ui.selectedDeviceId);
     if (!device) {
       return { ok: false, code: "DEVICE_NOT_ALLOWED", message: "所选真机不在该规格允许列表中" };
+    }
+    const recipeSnapshot = snapshotRecipe(recipeRow);
+    if (!recipeSnapshot) {
+      return { ok: false, code: "OUTPUT_SPEC_INVALID", message: "平台规格的目标尺寸无效，请联系运营修正规格" };
     }
     let companionPreset = state.ui.cameraPreset || null;
     const companionId = state.ui.cameraPresetId || null;
@@ -615,18 +824,17 @@
       }
     }
 
-    const captureDate = getCaptureDate();
-    if (!captureDate) {
-      return { ok: false, code: "CAPTURE_DATE_REQUIRED", message: "请选择拍摄日期后再提交" };
-    }
     const shoot = buildBatchShootExif({
       device,
       companionPreset,
-      captureDate,
       count: selected.length,
     });
     if (!shoot.ok) {
-      return { ok: false, code: "CAPTURE_DATE_REQUIRED", message: shoot.message || "请选择拍摄日期后再提交" };
+      return {
+        ok: false,
+        code: shoot.code || "CAPTURE_TIME_MISSING",
+        message: shoot.message || "缺少拍摄时间",
+      };
     }
 
     const unit = tierCost(recipe.tier);
@@ -708,6 +916,7 @@
       sse: "connected",
       platform: recipe.platform,
       recipeId: recipeRow ? recipeRow.id : null,
+      recipeSnapshot,
       tier: recipe.tier,
       queue: recipe.tier === "max" ? "q_verify_max" : recipe.tier === "pro" ? "q_isp_gpu" : "q_isp_cpu",
       namingTemplate: state.ui.namingTemplate,
@@ -719,6 +928,7 @@
       deviceTemplateId: device.id,
       captureDate: shoot.captureDate,
       captureDay: shoot.captureDate,
+      captureTimeSource: shoot.captureTimeSource,
       sharedShootParams: shoot.sharedShootParams,
       tasks,
       progress: 0,
@@ -786,8 +996,151 @@
     return m[String(tier || "").toLowerCase()] || tier || "—";
   }
 
-  /** Standard / Pro / MAX 共用处理报告；仅 MAX 含外部双引擎分值 */
+  /** 构建核验层明细（演示数据；层启用关系按档位固定） */
+  function buildVerifyLayers({ tier, scenario, batch, task, utc }) {
+    const isMax = tier === "max";
+    const sizeCheck = outputSizeCheck(task, batch);
+    const l1Items = [
+      { label: "白底像素", pass: true, detail: "四角采样 RGB(255,255,255)；白底占比 97.2%" },
+      sizeCheck,
+      { label: "EXIF-DQT / 真机一致性", pass: true, detail: "量化表哈希与绑定真机模板一致" },
+      { label: "exiftool -validate", pass: true, detail: "0 Error（样张校验通过）" },
+      { label: "频谱自然度", pass: true, detail: "高频能量分布落在真机样张参考带内" },
+      { label: "ELA（误差级分析）", pass: true, detail: "无异常块级重压缩痕迹" },
+      { label: "噪声残差", pass: true, detail: "传感器噪声指纹与真机样张相关度 ≥ 阈值" },
+    ];
+    const l1 = {
+      enabled: true,
+      verdict: sizeCheck.pass === false ? "未通过" : sizeCheck.pass == null ? "待核验" : "通过",
+      summary: sizeCheck.pass === false ? "成图尺寸、EXIF 或体积不符合所选规格" : sizeCheck.pass == null ? "尺寸 / 体积存在未核验项；原型不冒充真实成图检测" : "本地数学质检全部子项通过",
+      items: l1Items,
+      note: tier === "standard" ? "Standard：L1 未通过时可自动免费重做 1 次；仍未通过则退回本张积分。" : null,
+    };
+
+    const l2Items = [
+      { label: "构图与裁切", pass: true, detail: "主体居中，边缘无异常裁切" },
+      { label: "色彩与曝光", pass: true, detail: "曝光均匀，无明显色偏 / 过曝" },
+      { label: "边缘与伪影", pass: true, detail: "抠图边缘干净，未见锯齿或光晕" },
+      { label: "文字 / Logo 可读性", pass: true, detail: "包装文字清晰可辨" },
+    ];
+    const l2 = {
+      enabled: true,
+      verdict: "通过",
+      summary: "海外节点视觉复核通过",
+      items: l2Items,
+      note: null,
+    };
+
+    let l3;
+    if (!isMax) {
+      l3 = {
+        enabled: false,
+        verdict: "本档未启用",
+        summary: "Standard / Pro 不含 L3 外部双盲验真",
+        items: [],
+        engines: null,
+        degrade: null,
+        note: "本档未启用",
+      };
+    } else {
+      let engineA;
+      let engineB;
+      let degrade = null;
+      let verdict = "通过";
+      let summary = "外部验真 A / B 均返回，双通道一致";
+      if (scenario === "full") {
+        engineA = { id: "A", label: "外部验真 A", status: "OK", statusZh: "通过", score: 0.91, atUtc: utc };
+        engineB = { id: "B", label: "外部验真 B", status: "OK", statusZh: "通过", score: 0.88, atUtc: utc };
+      } else if (scenario === "single") {
+        engineA = { id: "A", label: "外部验真 A", status: "TIMEOUT", statusZh: "超时未返回", score: null, atUtc: utc };
+        engineB = { id: "B", label: "外部验真 B", status: "OK", statusZh: "通过", score: 0.87, atUtc: utc };
+        degrade = {
+          type: "single",
+          label: "单引擎降级",
+          detail: "外部验真 A 超时；已按规则保留成图，并退回 1 积分。",
+        };
+        verdict = "降级通过";
+        summary = "单通道返回有效结果，已单引擎降级并退分";
+      } else {
+        engineA = { id: "A", label: "外部验真 A", status: "DOWN", statusZh: "服务异常", score: null, atUtc: utc };
+        engineB = { id: "B", label: "外部验真 B", status: "TIMEOUT", statusZh: "超时未返回", score: null, atUtc: utc };
+        degrade = {
+          type: "dual",
+          label: "双引擎超时",
+          detail: "外部验真 A / B 均未在时限内返回；已保留 Pro 级成图，并退回 2 积分。",
+        };
+        verdict = "降级（未完成 L3）";
+        summary = "双通道超时，已降级退分";
+      }
+      l3 = {
+        enabled: true,
+        verdict,
+        summary,
+        items: [
+          {
+            label: engineA.label,
+            pass: engineA.status === "OK",
+            detail: `${engineA.statusZh}${engineA.score != null ? ` · 分值 ${engineA.score}` : ""} · UTC ${engineA.atUtc}`,
+          },
+          {
+            label: engineB.label,
+            pass: engineB.status === "OK",
+            detail: `${engineB.statusZh}${engineB.score != null ? ` · 分值 ${engineB.score}` : ""} · UTC ${engineB.atUtc}`,
+          },
+        ],
+        engines: { A: engineA, B: engineB },
+        degrade,
+        note: degrade ? `${degrade.label}：${degrade.detail}` : null,
+      };
+    }
+
+    // 兼容旧 quickCheck 读取面（审图侧灯等）；勿含厂商名
+    const quickCheck = [
+      ...l1Items.map((it, i) => ({
+        key: `l1_${i}`,
+        label: it.label,
+        pass: it.pass,
+        detail: it.detail,
+        layer: "l1",
+      })),
+      {
+        key: "l2_verdict",
+        label: "L2 视觉复核",
+        pass: l2.verdict === "通过",
+        detail: l2.summary,
+        layer: "l2",
+      },
+    ];
+    if (isMax) {
+      quickCheck.push({
+        key: "l3_verdict",
+        label: "L3 外部双盲验真",
+        pass: scenario === "full",
+        detail: l3.summary + (l3.note ? ` · ${l3.note}` : ""),
+        layer: "l3",
+      });
+    } else {
+      quickCheck.push({
+        key: "l3_disabled",
+        label: "L3 外部双盲验真",
+        pass: true,
+        detail: "本档未启用",
+        layer: "l3",
+      });
+    }
+
+    return {
+      verifyLayers: { l1, l2, l3 },
+      quickCheck,
+      // 内部键保留供兼容；用户 UI / JSON 用户字段不得暴露厂商名
+      sightengine: isMax && l3.engines ? { ...l3.engines.A, _internalOnly: true } : null,
+      hive: isMax && l3.engines ? { ...l3.engines.B, _internalOnly: true } : null,
+    };
+  }
+
+  /** Standard / Pro / MAX 共用处理报告；仅 MAX 启用 L3 外部验真 */
   function saveTaskReport(task, opts, batch) {
+    if (!task || task.status === "FAILED") return null;
     const state = S().getState();
     ensureFullDemo(state);
     const b =
@@ -801,62 +1154,82 @@
     const utc = nowIso();
     const id = uid("rpt");
 
-    let se = null;
-    let hive = null;
-    if (isMax) {
-      se =
-        scenario === "dual"
-          ? { score: null, status: "DOWN", statusZh: "服务异常" }
-          : scenario === "single"
-            ? { score: null, status: "TIMEOUT", statusZh: "超时未返回" }
-            : { score: 0.91, status: "OK", statusZh: "通过" };
-      hive =
-        scenario === "full"
-          ? { score: 0.88, status: "OK", statusZh: "通过" }
-          : scenario === "single"
-            ? { score: 0.87, status: "OK", statusZh: "通过" }
-            : { score: null, status: "TIMEOUT", statusZh: "超时未返回" };
-    }
+    const layered = buildVerifyLayers({ tier, scenario, batch: b, task, utc });
+    const { verifyLayers, quickCheck } = layered;
+    const se = layered.sightengine;
+    const hive = layered.hive;
 
-    const quickCheck = [
-      { key: "white_bg", label: "白底", pass: true, detail: "RGB(255,255,255)" },
-      {
-        key: "size",
-        label: "尺寸体积",
-        pass: true,
-        detail: b.platform === "temu" ? "< 5.00 MB" : "< 10.00 MB",
-      },
-      { key: "exif_dqt", label: "EXIF-DQT", pass: true, detail: "模板匹配" },
-      { key: "l1", label: "L1 本地取证", pass: true, detail: "通过" },
-    ];
-    if (isMax) {
-      quickCheck.push({
-        key: "external",
-        label: "外部验真",
-        pass: scenario === "full",
-        detail:
-          scenario === "full"
-            ? "双引擎均返回"
-            : scenario === "single"
-              ? "单引擎降级 · 已退 1 积分"
-              : "双引擎超时 · 保留 Pro 成图 · 已退 2 积分",
-      });
-    }
-
-    const recipe = (state.recipes || []).find((r) => r.platform === b.platform) || {};
+    const recipe = b.recipeSnapshot || {};
     const cam = b.cameraPreset || null;
+    const exif = { ...(task.captureExif || b.sharedShootParams || {}) };
+    const output = task.outputImage;
+    if (!output) {
+      // Legacy demonstrations have no measured/simulated output record.
+      delete exif.ExifImageWidth;
+      delete exif.ExifImageHeight;
+      delete exif.ImageWidth;
+      delete exif.ImageHeight;
+    }
+    const exifDisp = (v) => (v == null || v === "" ? "无" : String(v));
+    const fnum =
+      exif.FNumber == null || exif.FNumber === ""
+        ? "无"
+        : String(exif.FNumber).startsWith("f")
+          ? String(exif.FNumber)
+          : `f/${exif.FNumber}`;
+    const res =
+      output && Number.isSafeInteger(output.width) && Number.isSafeInteger(output.height)
+        ? `${output.width}×${output.height}`
+        : "未记录成图尺寸";
     const writtenParams = {
       platform: b.platform || "—",
-      recipeName: recipe.name || b.platform || "—",
+      recipeName: recipe.name || "历史规格（未保存快照）",
+      recipeId: recipe.id || b.recipeId || null,
+      recipeVersion: recipe.version || "未标记",
+      outputMode: output && output.simulated ? "原型模拟" : "历史记录（未核验）",
+      captureExif: exif,
       pureWhiteBg: recipe.pureWhiteBg === true ? "是" : recipe.pureWhiteBg === false ? "否" : "—",
       targetSize: recipe.targetSize || "—",
       maxFileSizeMb: recipe.maxFileSizeMb != null ? `${recipe.maxFileSizeMb} MB` : "—",
-      aperture: cam && cam.aperture != null ? `f/${cam.aperture}` : "—",
-      iso: cam && cam.iso != null ? String(cam.iso) : "—",
-      shutter_speed: (cam && cam.shutter_speed) || "—",
-      focal_length: cam && cam.focal_length != null ? `${cam.focal_length}mm` : "—",
-      white_balance: (cam && cam.white_balance) || "—",
-      camera_model: (cam && (cam.camera_model || cam.name)) || "—",
+      aperture: fnum,
+      iso: exifDisp(exif.ISO),
+      shutter_speed: exifDisp(exif.ExposureTime),
+      focal_length: exifDisp(exif.FocalLength),
+      focal_length_equiv: exifDisp(exif.FocalLengthIn35mmFormat),
+      exposure_compensation: exifDisp(exif.ExposureCompensation || exif.ExposureBiasValue),
+      exposure_mode: exifDisp(exif.ExposureMode),
+      exposure_program: exifDisp(exif.ExposureProgram),
+      flash: exifDisp(exif.Flash),
+      scene: exifDisp(exif.SceneCaptureType),
+      subject_distance: exifDisp(exif.SubjectDistance),
+      white_balance: exifDisp(exif.WhiteBalance),
+      light_source: exifDisp(exif.LightSource),
+      metering_mode: exifDisp(exif.MeteringMode),
+      color_space: exifDisp(exif.ColorSpace),
+      orientation: exifDisp(exif.Orientation),
+      resolution: res,
+      camera_make: exifDisp(exif.Make),
+      camera_model: exifDisp(exif.Model),
+      lens_make: exifDisp(exif.LensMake),
+      lens_model: exifDisp(exif.LensModel),
+      max_aperture: exifDisp(exif.MaxApertureValue),
+      software: exifDisp(exif.Software),
+      artist: exifDisp(exif.Artist),
+      copyright: exifDisp(exif.Copyright),
+      image_description: exifDisp(exif.ImageDescription),
+      datetime_original: exifDisp(exif.DateTimeOriginal),
+      create_date: exifDisp(exif.CreateDate),
+      modify_date: exifDisp(exif.ModifyDate),
+      datetime: exifDisp(exif.DateTime || exif.DateTimeOriginal),
+      gps_latitude: exifDisp(exif.GPSLatitude),
+      gps_longitude: exifDisp(exif.GPSLongitude),
+      gps_altitude: exifDisp(exif.GPSAltitude),
+      gps_mode: exifDisp(exif.GPSMode),
+      focal_plane_x: exifDisp(exif.FocalPlaneXResolution),
+      focal_plane_y: exifDisp(exif.FocalPlaneYResolution),
+      focal_plane_unit: exifDisp(exif.FocalPlaneResolutionUnit),
+      captureDate: b.captureDate || b.captureDay || "无",
+      captureExif: { ...exif },
     };
 
     const advanced = cam
@@ -871,13 +1244,78 @@
           shutter_speed: cam.shutter_speed || "—",
           focal_length: cam.focal_length != null ? `${cam.focal_length}mm` : "—",
           white_balance: cam.white_balance || "—",
+          // 整包预设快照；成像常见参数已写入 captureExif，扩展属性单独展示
+          presetSnapshot: { ...cam },
         }
       : { enabled: false };
 
+    // 与 ui-helpers.exifFiveGroupRows 同步（含色温/锐化/降噪等常见成像参数）
+    const exifFive = {
+      shoot: {
+        光圈: writtenParams.aperture,
+        快门: writtenParams.shutter_speed,
+        快门类型: exifDisp(exif.ShutterType),
+        ISO: writtenParams.iso,
+        焦距: writtenParams.focal_length,
+        等效焦距: writtenParams.focal_length_equiv,
+        曝光补偿: writtenParams.exposure_compensation,
+        曝光模式: writtenParams.exposure_mode,
+        曝光程序: writtenParams.exposure_program,
+        闪光灯: writtenParams.flash,
+        场景: writtenParams.scene,
+        主体距离: writtenParams.subject_distance,
+        "色温 (K)": exifDisp(exif.ColorTemperature),
+        环境光: exifDisp(exif.AmbientLight),
+      },
+      device: {
+        品牌: writtenParams.camera_make,
+        型号: writtenParams.camera_model,
+        镜头品牌: writtenParams.lens_make,
+        镜头型号: writtenParams.lens_model,
+        最大光圈: writtenParams.max_aperture,
+        传感器类型: exifDisp(exif.SensorType),
+        传感器尺寸: exifDisp(exif.SensorSize),
+        防抖: exifDisp(exif.Stabilization),
+        软件: writtenParams.software,
+        作者: writtenParams.artist,
+        版权: writtenParams.copyright,
+        图像描述: writtenParams.image_description,
+      },
+      time: {
+        DateTimeOriginal: writtenParams.datetime_original,
+        CreateDate: writtenParams.create_date,
+        ModifyDate: writtenParams.modify_date,
+        DateTime: writtenParams.datetime,
+      },
+      gps: {
+        GPS纬度: writtenParams.gps_latitude,
+        GPS经度: writtenParams.gps_longitude,
+        GPS海拔: writtenParams.gps_altitude,
+        GPS模式: writtenParams.gps_mode,
+      },
+      other: {
+        白平衡: writtenParams.white_balance,
+        光源: writtenParams.light_source,
+        测光模式: writtenParams.metering_mode,
+        色彩空间: writtenParams.color_space,
+        色彩模式: exifDisp(exif.ColorMode),
+        色深: exifDisp(exif.ColorDepth),
+        锐化: exifDisp(exif.Sharpness),
+        降噪: exifDisp(exif.NoiseReduction),
+        图像格式: exifDisp(exif.ImageFormat),
+        像素密度: exifDisp(exif.PixelDensity),
+        压缩比: exifDisp(exif.CompressionRatio),
+        分辨率: writtenParams.resolution,
+        方向: writtenParams.orientation,
+        焦平面X: writtenParams.focal_plane_x,
+        焦平面Y: writtenParams.focal_plane_y,
+        焦平面单位: writtenParams.focal_plane_unit,
+      },
+    };
+
     let degrade = null;
-    if (isMax) {
-      degrade =
-        scenario === "single" ? "单引擎降级" : scenario === "dual" ? "双引擎超时降级" : null;
+    if (isMax && verifyLayers.l3 && verifyLayers.l3.degrade) {
+      degrade = verifyLayers.l3.degrade.label;
     } else if (task.degradeTo === "standard" && String(b.tier).toLowerCase() === "pro") {
       degrade = "Pro 排队积压降级为 Standard";
     }
@@ -893,6 +1331,45 @@
       degrade,
     };
 
+    function layerPayload(layer, title) {
+      if (!layer || !layer.enabled) {
+        return { 层名: title, 启用: false, 结论: "本档未启用", 明细: [] };
+      }
+      const out = {
+        层名: title,
+        启用: true,
+        结论: layer.verdict,
+        摘要: layer.summary,
+        明细: (layer.items || []).map((it) => ({
+          项目: it.label,
+          结果: it.pass == null ? "待核验" : it.pass ? "通过" : "未通过",
+          说明: it.detail,
+        })),
+      };
+      if (layer.note) out.说明 = layer.note;
+      if (layer.degrade) {
+        out.降级 = {
+          类型: layer.degrade.label,
+          说明: layer.degrade.detail,
+        };
+      }
+      if (layer.engines) {
+        out.外部验真 = {
+          外部验真_A: {
+            状态: layer.engines.A.statusZh,
+            分值: layer.engines.A.score,
+            时间_UTC: layer.engines.A.atUtc,
+          },
+          外部验真_B: {
+            状态: layer.engines.B.statusZh,
+            分值: layer.engines.B.score,
+            时间_UTC: layer.engines.B.atUtc,
+          },
+        };
+      }
+      return out;
+    }
+
     const payload = {
       概要: {
         报告编号: summary.reportId,
@@ -903,48 +1380,74 @@
         引擎档位: summary.tierLabel,
         降级说明: summary.degrade || "无",
       },
-      快速查看结果: quickCheck.map((q) => ({
-        项目: q.label,
-        结果: q.pass ? "通过" : "未通过",
-        说明: q.detail,
-      })),
-      双引擎: isMax
-        ? {
-            Sightengine: { 状态: se.statusZh, 分值: se.score },
-            Hive: { 状态: hive.statusZh, 分值: hive.score },
-          }
-        : { 说明: "本档未启用外部验真" },
-      成图写入参数: {
+      核验结果: {
+        L1_本地数学质检: layerPayload(verifyLayers.l1, "L1 本地数学质检"),
+        L2_视觉复核: layerPayload(verifyLayers.l2, "L2 视觉复核"),
+        L3_外部双盲验真: layerPayload(verifyLayers.l3, "L3 外部双盲验真"),
+      },
+      平台规格成图约束: {
         平台: writtenParams.platform,
-        平台规格: writtenParams.recipeName,
+        规格名称: writtenParams.recipeName,
+        规格编号: writtenParams.recipeId,
+        规格版本: writtenParams.recipeVersion,
         是否纯白底: writtenParams.pureWhiteBg,
         目标尺寸: writtenParams.targetSize,
         体积上限: writtenParams.maxFileSizeMb,
-        光圈: writtenParams.aperture,
-        ISO: writtenParams.iso,
-        快门: writtenParams.shutter_speed,
-        焦距: writtenParams.focal_length,
-        白平衡: writtenParams.white_balance,
-        设备型号: writtenParams.camera_model,
+      },
+      成图写入参数: {
+        结果类型: writtenParams.outputMode,
+        成图尺寸: writtenParams.resolution,
+        拍摄日: writtenParams.captureDate,
+      },
+      EXIF五类: {
+        拍摄参数: exifFive.shoot,
+        设备: exifFive.device,
+        时间: exifFive.time,
+        位置: exifFive.gps,
+        其他: exifFive.other,
       },
     };
     if (advanced.enabled) {
-      payload.高级摄影师 = {
-        设备类型:
-          { phone: "手机", dslr: "单反", mirrorless: "无反", action: "运动相机" }[advanced.category] ||
-          advanced.category,
-        品牌: advanced.camera_make,
-        型号: advanced.camera_model,
-        预设名称: advanced.preset_name,
-        光圈: advanced.aperture,
-        ISO: advanced.iso,
-        快门: advanced.shutter_speed,
-        焦距: advanced.focal_length,
-        白平衡: advanced.white_balance,
-      };
+      const snap = advanced.presetSnapshot || cam || {};
+      const opsKeys =
+        (global.V3UI && V3UI.PRESET_OPS_KEYS) ||
+        [
+          "iso_range",
+          "keywords",
+          "scene_type",
+          "maker_note_template",
+          "burst_sequence",
+          "file_number",
+          "raw_version",
+        ];
+      const ops = { 预设名称: advanced.preset_name };
+      opsKeys.forEach((k) => {
+        const label =
+          (global.V3UI && V3UI.presetFieldLabel && V3UI.presetFieldLabel(k)) || k;
+        const raw = snap[k];
+        ops[label] = raw == null || raw === "" ? "—" : String(raw);
+      });
+      payload.预设扩展属性 = ops;
     }
 
     const fmt = global.V3UI && V3UI.formatDateTime ? V3UI.formatDateTime(utc) : utc;
+    function pdfLayerBlock(title, layer) {
+      const lines = [`【核验结果 · ${title}】`];
+      if (!layer || !layer.enabled) {
+        lines.push("本档未启用");
+        return lines;
+      }
+      lines.push(`结论：${layer.verdict} · ${layer.summary || ""}`);
+      (layer.items || []).forEach((it) => {
+        lines.push(`${it.label}：${it.pass == null ? "待核验" : it.pass ? "通过" : "未通过"} · ${it.detail}`);
+      });
+      if (layer.degrade) {
+        lines.push(`降级：${layer.degrade.label} · ${layer.degrade.detail}`);
+      } else if (layer.note) {
+        lines.push(`说明：${layer.note}`);
+      }
+      return lines;
+    }
     const pdfLines = [
       `蜜獾原图 · 处理报告（${summary.tierLabel}）`,
       "",
@@ -956,43 +1459,56 @@
       `引擎档位：${summary.tierLabel}`,
       summary.degrade ? `说明：${summary.degrade}` : "",
       "",
-      "【快速查看结果】",
-      ...quickCheck.map((q) => `${q.label}：${q.pass ? "通过" : "未通过"} · ${q.detail}`),
+      ...pdfLayerBlock("L1 本地数学质检", verifyLayers.l1),
       "",
-      "【双引擎】",
-      ...(isMax
-        ? [
-            `Sightengine：${se.statusZh}${se.score != null ? ` · 分值 ${se.score}` : ""}`,
-            `Hive：${hive.statusZh}${hive.score != null ? ` · 分值 ${hive.score}` : ""}`,
-          ]
-        : ["本档未启用外部验真"]),
+      ...pdfLayerBlock("L2 视觉复核", verifyLayers.l2),
+      "",
+      ...pdfLayerBlock("L3 外部双盲验真", verifyLayers.l3),
+      "",
+      "【平台规格 / 成图约束】",
+      ...Object.entries(payload.平台规格成图约束).map(([k, v]) => `${k}：${v}`),
       "",
       "【成图写入参数】",
       ...Object.entries(payload.成图写入参数).map(([k, v]) => `${k}：${v}`),
+      "",
+      "【EXIF · 拍摄参数】",
+      ...Object.entries(exifFive.shoot).map(([k, v]) => `${k}：${v}`),
+      "【EXIF · 设备】",
+      ...Object.entries(exifFive.device).map(([k, v]) => `${k}：${v}`),
+      "【EXIF · 时间】",
+      ...Object.entries(exifFive.time).map(([k, v]) => `${k}：${v}`),
+      "【EXIF · 位置】",
+      ...Object.entries(exifFive.gps).map(([k, v]) => `${k}：${v}`),
+      "【EXIF · 其他】",
+      ...Object.entries(exifFive.other).map(([k, v]) => `${k}：${v}`),
     ];
-    if (payload.高级摄影师) {
+    if (payload.预设扩展属性) {
       pdfLines.push(
         "",
-        "【高级摄影师】",
-        ...Object.entries(payload.高级摄影师).map(([k, v]) => `${k}：${v}`)
+        "【预设扩展属性】",
+        ...Object.entries(payload.预设扩展属性).map(([k, v]) => `${k}：${v}`)
       );
     }
 
     const report = {
+      outputContractVersion: 1,
       id,
       taskId: task.id,
       tier,
       at: utc,
       utc,
       summary,
+      verifyLayers,
       quickCheck,
       sightengine: se,
       hive,
       writtenParams,
       advanced,
+      exifFive,
       pdfText: pdfLines.filter((x) => x !== undefined && x !== null).join("\n"),
       json: payload,
     };
+    syncTaskReportLamps(task, report);
     state.reports.unshift(report);
     task.reportId = report.id;
     return report;
@@ -1008,12 +1524,29 @@
     return (state.reports || []).find((r) => r.id === id) || null;
   }
 
-  /** 成功任务无报告时按档位补种，保证「查看报告」可点 */
+  function syncTaskReportLamps(task, report) {
+    const l1 = report.verifyLayers.l1;
+    const size = l1.items.find((item) => item.label === "尺寸 / 体积");
+    task.lamps = (task.lamps || []).filter((lamp) => lamp.key !== "size" && lamp.key !== "l1");
+    if (size) task.lamps.push({ key: "size", label: "尺寸体积", status: size.pass === false ? "danger" : size.pass == null ? "warn" : "ok", detail: size.detail });
+    task.lamps.push({ key: "l1", label: "L1 本地数学质检", status: l1.verdict === "通过" ? "ok" : l1.verdict === "未通过" ? "danger" : "warn", detail: l1.verdict });
+  }
+
+  /** 成功任务无报告时按档位补种，保证「查看报告」可点；缺 verifyLayers 时重建 */
   function ensureTaskReport(task, batch) {
     if (!task || task.status !== "SUCCESS") return null;
     if (task.reportId) {
       const existing = getReport(task.reportId);
-      if (existing) return existing;
+      if (existing && existing.outputContractVersion === 1 && existing.verifyLayers && existing.verifyLayers.l1) {
+        syncTaskReportLamps(task, existing);
+        return existing;
+      }
+      // 旧结构报告：移除后按新口径重建
+      if (existing) {
+        const state = S().getState();
+        state.reports = (state.reports || []).filter((r) => r.id !== existing.id);
+        task.reportId = null;
+      }
     }
     const tier = String(task.degradeTo || (batch && batch.tier) || "standard").toLowerCase();
     return saveTaskReport(
@@ -1059,10 +1592,10 @@
     setCompanionPresetSelection,
     setCaptureDate,
     getCaptureDate,
-    isValidCaptureDate,
-    todayYmd,
     setCaptureTimeWindow,
     getCaptureTimeWindow,
+    resolveSourceDateTime,
+    buildSharedShootParams,
     buildBatchShootExif,
     applyDefaultDeviceForPlatform,
     applyPlatformFingerprintBinding,
@@ -1076,6 +1609,9 @@
     confirmDualSign,
     rejectDualSign,
     saveTaskReport,
+    parseOutputSize,
+    prepareMockTaskOutput,
+    outputSizeCheck,
     saveMaxReport,
     getReport,
     ensureTaskReport,
