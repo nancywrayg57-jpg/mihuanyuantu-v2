@@ -1,0 +1,32 @@
+DATE=2026-11-30T21:41:44-05:00
+NOTE=read-only recheck of already-installed isolated Node + original tarball; no reinstall
+
+=== host / arch ===
+Linux hbs-VMware-Virtual-Platform 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+process.platform=linux
+process.arch=x64
+
+=== paths / versions ===
+SYSTEM_WHICH=/usr/bin/node; /usr/bin/node -v; features=false
+ISOLATED_EXEC=/home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64/bin/node
+ISOLATED_VERSION=v22.22.1
+ISOLATED_FEATURES="strip"
+-rw-rw-r-- 1 hbs hbs      3777 Nov 30 21:27 /home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/SHASUMS256.txt
+-rw-rw-r-- 1 hbs hbs  31060640 Nov 30 21:27 /home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64.tar.xz
+-rwxr-xr-x 1 hbs hbs 124674920 Mar  4  2026 /home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64/bin/node
+
+=== official SHASUMS match line ===
+9a6bc82f9b491279147219f6a18add1e18424dce90d41d2a5fcd69d4924ba3aa  node-v22.22.1-linux-x64.tar.xz
+=== sha256sum of local tarball ===
+9a6bc82f9b491279147219f6a18add1e18424dce90d41d2a5fcd69d4924ba3aa  /home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64.tar.xz
+EXPECTED=9a6bc82f9b491279147219f6a18add1e18424dce90d41d2a5fcd69d4924ba3aa
+
+=== minimal TypeScript load probe ===
+PROBE_FILE=/tmp/issue116-r1-probe.ts
+PROBE_SOURCE:
+const msg: string = "issue-116-probe-ok";
+const n: number = 1 + 1;
+console.log(msg, n);
+CMD: /home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64/bin/node --experimental-strip-types /tmp/issue116-r1-probe.ts
+issue-116-probe-ok 2
+MIN_TS_PROBE_EXIT=0

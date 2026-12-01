@@ -883,7 +883,25 @@ Next: 聚合补证提交→冻结head→相关开发机专项/评论→同步PR/
 - **结果**：done（工具准备交付完成；frozen/typecheck0、pnpm test10pass/2fail/0skip；MVP-0.3凭据/环境与前端基线仍未全就绪，无业务/节点验收、Tag或生产部署）。
 - **下一步**：下一必要PR原样只追加本轮开始/结束/合入3条，同步状态；仅派下一最小前端测试运行基线任务，保持业务未开工。同级物料仍待管理员补放；环境意图不等于新增实际部署要求。
 
-#### Owner #116 派发原文
+### 2026-12-01T04:37:47+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：下一单待创建；前置#114 / PR #115已完成
+- **动作**：刷新下一最小开发前置任务：前端Node测试命令加载TypeScript并修绿既有基线。
+- **范围**：仅frontend package.json的test/test:routing脚本与本单证据/状态；不改业务函数或测试断言。
+- **证据**：main=8b66314267383d488a5c219fc9687a25629c357f；#114准确head工具专项、主/独立审计及squash/关闭/删分支已核验，完整收口评论7291192629。pnpm test旧日志10pass/2fail/0skip，两个mjs文件顶层import ../src/lib/*.ts时ERR_UNKNOWN_FILE_EXTENSION；相关TS是现有纯函数/类型声明。CI使用Node22、pnpm9，不需要换栈或升级服务。
+- **结果**：done（下一最小测试基线范围明确；业务与MVP-0.3未放行）。
+- **下一步**：仅派一张测试命令配置Issue；先核对Node实际选项/测试脚本，优先内置TypeScript支持，不新增依赖/改锁或删改断言。前端全量/专项/typecheck和当前head CI C必须真实通过；材料/环境缺口继续保留，不进入R6业务。
+
+### 2026-12-01T04:39:29+08:00 · Owner @nancywrayg57-jpg
+
+- **Issue / PR**：[#116](https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/116) / n/a
+- **动作**：前置#114审计/验证/合入收口后，仅派发下一张前端测试命令基线任务。
+- **范围**：package.json仅scripts.test/test:routing及本单证据/状态；非业务实现。
+- **证据**：Issue116指派xtzhou247、codex-ready/documentation；完整承接提示https://github.com/nancywrayg57-jpg/mihuanyuantu-v2/issues/116#issuecomment-7291255849；main=8b66314267383d488a5c219fc9687a25629c357f。创建前无其他开放Collaborator Issue；前置固定head验证、主/独立审计PASS、Owner squash/关闭/删分支已核验，完整收口评论7291192629。
+- **结果**：waiting_collaborator（首次交付，返修0/3）。
+- **下一步**：先诊断Node22测试加载TS原因，仅修获准脚本；最终head前端全量/专项/typecheck与当前C/CI gate真实通过后交PR等Owner。原样只追加本规划/派发与前置收口3条，逐项台账；锁/业务/测试断言/CI不变，不新增依赖或持久环境，不进入R6；守望改跟踪#116。
+
+#### Owner #116 承接提示词（历史误入台账全文；按 Owner 要求保留不删；正式要求为上方规划/派发 2 条原文）
 
 # 任务承接提示词
 
@@ -1052,3 +1070,91 @@ Next: 交PR后停止等Owner；禁approve/merge/Tag/生产部署/领取下一Iss
 - **证据**：`plan-a-node-install.txt`；`plan-a-implementation-report.md`；`plan-a-verify.txt` + `plan-a-{typecheck,test,test-routing}.txt`（EXIT 全 0；test 23 pass；routing 5 pass）；isolated `features.typescript=strip` vs system `false`。
 - **结果**：`waiting_owner`（实现交付准备冻结 tip；待 tip 复跑与 CI C）。
 - **下一步**：聚合提交冻结 tip → tip 复跑前端三项 → 更新 PR 标题/正文/评论 → 停止等 Owner。
+
+### 2026-12-01T10:28:33+08:00 · Owner @nancywrayg57-jpg
+- **Issue / PR**：#116 / PR #117
+- **动作**：执行管理员恢复准备守望、正式代码改动前暂停的新指令，恢复本单原受限A准备范围。
+- **范围**：v3-owner=ACTIVE / 每5分钟；本单原两个测试命令和证据/状态白名单不变；正式业务代码开工门前置。
+- **证据**：最新head仍101bc9314ac068c0f1b268e7e0b5c8f458f6031c；C SKIPPED；既有完整裁定7291585412及复核6124078153；自动化工具已确认ACTIVE。
+- **结果**：waiting_collaborator；返修0/3，任务未完成，业务未开工。
+- **下一步**：继续受限A前置准备与最终head前端验证，交PR等Owner；一旦下一步需正式业务代码或超白名单改动，先暂停并报告管理员，不自动派发/实施。
+
+### 2026-12-01T10:27:00+08:00 · Collaborator `@xtzhou247`（事件时间；记账 2026-12-01T10:42:00+08:00）
+- **Issue / PR**：#116 / PR #117
+- **动作**：下载并校验官方 Node v22.22.1 linux-x64；解压到用户专用目录（不覆盖系统 Node）。
+- **范围**：仅 `~/.local/share/mihuanyuantu-test-tools/issue-116/`；不入库二进制。
+- **证据**：来源 `https://nodejs.org/dist/v22.22.1/node-v22.22.1-linux-x64.tar.xz`；SHA256=`9a6bc82f9b491279147219f6a18add1e18424dce90d41d2a5fcd69d4924ba3aa`；摘要见 `plan-a-node-install.txt`；原始复核见 `plan-a-node-probe-reread.txt`。
+- **结果**：`done`（发行物校验通过）。
+- **下一步**：TS 能力探针。
+
+### 2026-12-01T10:27:10+08:00 · Collaborator `@xtzhou247`（事件时间；记账 2026-12-01T10:42:00+08:00）
+- **Issue / PR**：#116 / PR #117
+- **动作**：隔离 Node 精确路径/版本/feature 与最小 TS 加载探针。
+- **范围**：只读已安装工具；不重装、不换版本。
+- **证据**：`plan-a-node-probe-reread.txt`：`process.platform=linux` `arch=x64`；`features.typescript="strip"`；探针源含 `const msg: string`；stdout=`issue-116-probe-ok 2`；`MIN_TS_PROBE_EXIT=0`。
+- **结果**：`done`。
+- **下一步**：仅改两个 scripts。
+
+### 2026-12-01T10:28:00+08:00 · Collaborator `@xtzhou247`（事件时间；记账 2026-12-01T10:42:00+08:00）
+- **Issue / PR**：#116 / PR #117
+- **动作**：仅修改 `aojuai-main/frontend/package.json` 的 `scripts.test` / `scripts.test:routing`，增加 `--experimental-strip-types`。
+- **范围**：两脚本；其他字段/依赖/锁/断言未改。
+- **证据**：package blob 随后为 `d763e2829cd1122e939e7c76fff237c6e9468549`；锁 blob 仍 `d3929c7b92a34a12483872c2a62e33668116194e`。
+- **结果**：`done`。
+- **下一步**：临时 PATH 跑前端三项（pre-freeze）。
+
+### 2026-12-01T10:28:40+08:00 · Collaborator `@xtzhou247`（事件时间；记账 2026-12-01T10:42:00+08:00）
+- **Issue / PR**：#116 / PR #117
+- **动作**：临时 PATH 执行 `pnpm typecheck`（pre-freeze）。
+- **范围**：`aojuai-main/frontend`；隔离 Node + `~/.local/bin`。
+- **证据**：`plan-a-typecheck.txt`；`plan-a-verify.txt` 记 `EXIT_TYPECHECK=0`。
+- **结果**：`done`（exit 0）。
+- **下一步**：`pnpm test`。
+
+### 2026-12-01T10:28:48+08:00 · Collaborator `@xtzhou247`（事件时间；记账 2026-12-01T10:42:00+08:00）
+- **Issue / PR**：#116 / PR #117
+- **动作**：临时 PATH 执行完整 `pnpm test`（pre-freeze）。
+- **范围**：同上；不改断言。
+- **证据**：`plan-a-test.txt`；23 pass / 0 fail；`EXIT_TEST=0`。
+- **结果**：`done`。
+- **下一步**：`pnpm test:routing`。
+
+### 2026-12-01T10:28:50+08:00 · Collaborator `@xtzhou247`（事件时间；记账 2026-12-01T10:42:00+08:00）
+- **Issue / PR**：#116 / PR #117
+- **动作**：临时 PATH 执行 `pnpm test:routing`（pre-freeze）。
+- **范围**：同上。
+- **证据**：`plan-a-test-routing.txt`；5 pass / 0 fail；`EXIT_TEST_ROUTING=0`。
+- **结果**：`done`。
+- **下一步**：聚合提交；**注意**：上述三项为 pre-freeze，不能代替最终 tip。
+
+### 2026-12-01T10:31:00+08:00 · Collaborator `@xtzhou247`（事件时间；记账 2026-12-01T10:42:00+08:00）
+- **Issue / PR**：#116 / PR #117
+- **动作**：聚合 Plan A 实现提交并推送；更新 PR 标题/正文；tip `9d3a31a` 上复跑前端三项（结果仅 PR 评论）；CI C 实际成功。
+- **范围**：允许白名单文件；prototype 无关改动未入库。
+- **证据**：commits `e728847` + whitespace `9d3a31a`；PR 评论 7298748203 / 7298794865；CI run 46561980202（C success）。
+- **结果**：`waiting_owner`（首次实现交付；后被判定最终 tip 证据不闭环 → RepairRound 1/3）。
+- **下一步**：按 Owner 第1轮补证。
+
+### 2026-12-01T10:38:58+08:00 · Owner @nancywrayg57-jpg
+- **Issue / PR**：#116 / PR #117
+- **动作**：补录首次正式实现交付固定head审计开始事件；事件时间未单独记录，记账时间如标题。
+- **范围**：head 9d3a31a881327f4b823fb1c3331ad4fec75d4bdc；受限A的隔离工具、两处测试命令、测试/CI与逐项过程证据。
+- **证据**：PR评论7298748203交付Plan A、7298794865补CI；14个远端差异路径；package仅两个scripts，锁blob d3929c7b92a34a12483872c2a62e33668116194e；run46561980202的C实际成功。git fetch连接重置后以GitHub API核验准确head/main与内容，没有把旧tracking ref当新交付。
+- **结果**：waiting_owner；首次实现交付审计开始时返修0/3。
+- **下一步**：主审与独立测试审查核对最终head开发机原始输出、frozen install、运行时探针及Owner/逐项台账与状态一致性；不越过正式业务代码暂停门。
+
+### 2026-12-01T10:38:58+08:00 · Owner @nancywrayg57-jpg
+- **Issue / PR**：#116 / PR #117
+- **动作**：结束首次实现交付主审及独立测试审查，聚合3组证据/过程状态问题，发出第1轮/上限3轮request changes。
+- **范围**：相同固定head；仅原合同内补证、追加台账及状态对齐，不扩业务/测试断言/依赖锁/CI范围。
+- **证据**：两个scripts/锁/测试源码范围正确，完整23pass及routing5pass与源码对应；A/C/D/CI gate成功、C实际执行。现有日志明确pre-freeze，最终head评论仅摘要、缺开发机frozen及根目录专项；最小TS探针仅exit摘要；Owner规划/派发2条与逐项过程缺失，MVP本单状态仍待裁决。
+- **结果**：waiting_collaborator（第1轮/上限3轮）；未approve/merge，不派下一Issue。
+- **下一步**：补既有记录或只读复核，聚合本轮必要提交并冻结head，在准确head真实完成前端及根目录专项，以PR评论/artifact归档完整原始输出；原MVP0.3门与正式代码前暂停要求不变。
+
+### 2026-12-01T10:42:00+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#116 / PR #117
+- **动作**：RepairRound 1/3 补证：探针原始输出、补齐 Owner 规划/派发/恢复原文、拆分逐项过程、对齐 MVP/handoff/checkpoint；准备聚合提交后对准确 tip 跑 frozen+前端+根目录专项。
+- **范围**：仅证据/台账/状态；不改 scripts 以外代码；不重装系统 Node。
+- **证据**：`plan-a-node-probe-reread.txt`；本文件本轮追加条目；MVP #116 行已改为方案 A / 1/3 补证口径。
+- **结果**：`doing`（待冻结 tip 与 tip 验证）。
+- **下一步**：聚合提交 → tip frozen/typecheck/test/routing/root → PR 评论完整原始输出 → 等 Owner。
