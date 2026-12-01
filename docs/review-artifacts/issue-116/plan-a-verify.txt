@@ -1,0 +1,121 @@
+DATE=2026-11-30T21:28:39-05:00
+HOST=hbs-VMware-Virtual-Platform USER=hbs
+=== PATH (effective for verify) ===
+PATH=/home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64/bin:/home/hbs/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/hbs/.local/bin:/home/hbs/bin
+=== system vs isolated node ===
+system_node=v22.22.1 features=false
+isolated_which=/home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64/bin/node
+isolated_node=v22.22.1 exec=/home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64/bin/node features=strip
+pnpm=/home/hbs/.local/bin/pnpm version=9.15.9
+
+=== package.json scripts (test/test:routing) ===
+test= node --experimental-strip-types --experimental-test-isolation=none --test "tests/*.test.mjs"
+test:routing= node --experimental-strip-types --experimental-test-isolation=none --test tests/public-site-routing.test.mjs
+
+=== START typecheck 2026-11-30T21:28:40-05:00 ===
+CMD: pnpm typecheck
+END typecheck 2026-11-30T21:28:48-05:00 EXIT=0
+--- tail typecheck ---
+
+> aojuai-shadcn-frontend@0.0.0 typecheck /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/frontend
+> tsc --pretty false --noEmit
+
+
+=== START test 2026-11-30T21:28:48-05:00 ===
+CMD: pnpm test
+END test 2026-11-30T21:28:50-05:00 EXIT=0
+--- tail test ---
+  ...
+# Subtest: W2 summarize surfaces failed[] index/message without internal codes
+ok 19 - W2 summarize surfaces failed[] index/message without internal codes
+  ---
+  duration_ms: 0.487424
+  type: 'test'
+  ...
+# Subtest: import page hides JSON example by default and has no textarea placeholder
+ok 20 - import page hides JSON example by default and has no textarea placeholder
+  ---
+  duration_ms: 4.687828
+  type: 'test'
+  ...
+# Subtest: W3-A queue wait copy honest empty and estimated range
+ok 21 - W3-A queue wait copy honest empty and estimated range
+  ---
+  duration_ms: 0.748544
+  type: 'test'
+  ...
+# Subtest: W3-B wait copy divides by process concurrency
+ok 22 - W3-B wait copy divides by process concurrency
+  ---
+  duration_ms: 0.21503
+  type: 'test'
+  ...
+# Subtest: sync gate: TypeScript source still exports W2/W3 helpers
+ok 23 - sync gate: TypeScript source still exports W2/W3 helpers
+  ---
+  duration_ms: 5.913709
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 253.549488
+
+=== START test-routing 2026-11-30T21:28:50-05:00 ===
+CMD: pnpm test:routing
+END test-routing 2026-11-30T21:28:51-05:00 EXIT=0
+--- tail test-routing ---
+TAP version 13
+# Subtest: route ownership matrix covers off, domain, and path modes
+ok 1 - route ownership matrix covers off, domain, and path modes
+  ---
+  duration_ms: 3.7349
+  type: 'test'
+  ...
+# Subtest: locale canonicalization happens only after public ownership
+ok 2 - locale canonicalization happens only after public ownership
+  ---
+  duration_ms: 2.095527
+  type: 'test'
+  ...
+# Subtest: every discovered app page stays with the app in each backstage request context
+ok 3 - every discovered app page stays with the app in each backstage request context
+  ---
+  duration_ms: 42.79819
+  type: 'test'
+  ...
+# Subtest: middleware preserves query strings and public misses use real notFound pages
+ok 4 - middleware preserves query strings and public misses use real notFound pages
+  ---
+  duration_ms: 5.813999
+  type: 'test'
+  ...
+# Subtest: CMS-off robots omits the CMS sitemap without resolving an origin
+ok 5 - CMS-off robots omits the CMS sitemap without resolving an origin
+  ---
+  duration_ms: 3.752076
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191.601663
+
+=== SUMMARY ===
+EXIT_TYPECHECK=0
+EXIT_TEST=0
+EXIT_TEST_ROUTING=0
+OFFICIAL_SOURCE=https://nodejs.org/dist/v22.22.1/node-v22.22.1-linux-x64.tar.xz
+OFFICIAL_SHA256=9a6bc82f9b491279147219f6a18add1e18424dce90d41d2a5fcd69d4924ba3aa
+ISOLATED_NODE=/home/hbs/.local/share/mihuanyuantu-test-tools/issue-116/node-v22.22.1-linux-x64/bin/node
+SYSTEM_NODE=/usr/bin/node

@@ -1002,3 +1002,53 @@ Next: 交PR后停止等Owner；禁approve/merge/Tag/生产部署/领取下一Iss
 - **证据**：`diagnose-strip-types.txt`；`process.features.typescript` 不可用
 - **结果**：`blocked`
 - **下一步**：提交诊断 PR；等待 Owner 扩白名单，不擅自加依赖/改测试。
+
+### 2026-12-01T04:44:15+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#116 / PR #117
+- **动作**：提交 BLOCKED 诊断交付（未改 package.json scripts）；tip verify 说明。
+- **范围**：仅诊断 artifacts + 状态/台账；前端业务/锁/断言未改。
+- **证据**：PR #117 tip `101bc9314ac068c0f1b268e7e0b5c8f458f6031c`；`baseline-blocked-report.md`；`diagnose-strip-types.txt`（TAP fail；EXIT_PROBE/STRIP 为捕获链状态）。
+- **结果**：`blocked`（原白名单无法修绿）。
+- **下一步**：等 Owner 范围澄清；不擅自加依赖/升级系统 Node。
+
+### 2026-12-01T04:52:06+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：#116 / PR #117
+- **动作**：登记受阻诊断交付研判；返修0/3，未开始正式实现交付验收。
+- **范围**：固定head 101bc9314ac068c0f1b268e7e0b5c8f458f6031c；Ubuntu Node编译能力与原脚本白名单。
+- **证据**：diagnose日志明确features.typescript=false、ERR_NO_TYPESCRIPT；代码/测试/清单未改，diff --check=0；CI run46509286834虽成功但C跳过，仅文档证据，不满足任务验收。准确head专项评论7291396976。
+- **结果**：blocked（原范围无法完成；不是返修失败轮次）。
+- **下一步**：由Owner研判最小范围澄清；不approve/merge，不另派Issue，不把诊断CI绿当基线修复完成。
+
+### 2026-12-01T04:52:06+08:00 · Owner `@nancywrayg57-jpg`
+
+- **Issue / PR**：#116 / PR #117
+- **动作**：结束诊断研判，裁定受限方案A：官方同版本Node仅作隔离测试运行时，继续本单。
+- **范围**：仅开发机hbs用户专用工具目录，并行官方Node v22.22.1 Linux x64；仅前端检查/测试子进程临时PATH；原package两个test脚本与证据/状态白名单不扩大到业务。
+- **证据**：主审及独立复核均确认缺编译特性为根因；官方https://nodejs.org/dist/v22.22.1/SHASUMS256.txt可读，node-v22.22.1-linux-x64.tar.xz的SHA256=9a6bc82f9b491279147219f6a18add1e18424dce90d41d2a5fcd69d4924ba3aa。当前系统Node不替换、不升级，不新增依赖/loader，不改断言/锁/CI/服务。
+- **结果**：waiting_collaborator（范围澄清已裁定；返修仍0/3，诊断head未通过完整验收）。
+- **下一步**：校验官方发行物→用户专用目录并行安装→验证精确版本/路径/TS能力→临时测试PATH→仅修两个脚本→最终head前端全量/routing/typecheck及CI C真实成功。任一前提不满足停止报告，不自行换版本/方案；原诊断管道EXIT=0不能当测试成功，后续保存真实Node/pnpm退出码。
+
+### 2026-12-01T10:23:36+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#116 / PR #117
+- **动作**：补录本次固定head复核开始事件；事件时间未单独记录，记账时间如标题。
+- **范围**：仅当前PR的需求、差异、测试与CI证据复核；未实现代码。
+- **证据**：head=101bc9314ac068c0f1b268e7e0b5c8f458f6031c；PR作者/base与实际7文件diff已核验；受限A既有裁定7291585412。
+- **结果**：waiting_owner。
+- **下一步**：主审与独立测试审查核对准确head的前端执行与合入条件。
+
+### 2026-12-01T10:23:36+08:00 · Owner `@nancywrayg57-jpg`
+- **Issue / PR**：#116 / PR #117
+- **动作**：结束本次主审及独立测试证据复核，登记不可合入结论并执行管理员暂停后续推进指令。
+- **范围**：当前诊断head及v3-owner守望；不扩展原Issue范围、不派下一单。
+- **证据**：frontend树base/head相同；package未改；run46509286834的C为SKIPPED且无步骤；缺最终head前端成功日志；自动化工具确认v3-owner=PAUSED。
+- **结果**：blocked / paused；返修仍0/3，未approve/merge。
+- **下一步**：等待管理员恢复指令；恢复后按既有受限A完成同一Issue/PR并补齐最终head证据，再复核。
+
+### 2026-12-01T10:28:51+08:00 · Collaborator `@xtzhou247`
+- **Issue / PR**：#116 / PR #117
+- **动作**：管理员恢复后按受限方案A实施：校验官方 tarball SHA256、解压到用户专用目录、TS feature 探针；仅改 `scripts.test`/`scripts.test:routing` 增加 `--experimental-strip-types`；临时 PATH 跑 typecheck/test/test:routing。
+- **范围**：隔离 Node 仅主机工具目录（不入库）；仓库仅 package.json 两脚本 + issue-116 artifacts + handoff/checkpoint/worklog；系统 Node/锁/业务/断言/CI 未改；返修仍 0/3。
+- **证据**：`plan-a-node-install.txt`；`plan-a-implementation-report.md`；`plan-a-verify.txt` + `plan-a-{typecheck,test,test-routing}.txt`（EXIT 全 0；test 23 pass；routing 5 pass）；isolated `features.typescript=strip` vs system `false`。
+- **结果**：`waiting_owner`（实现交付准备冻结 tip；待 tip 复跑与 CI C）。
+- **下一步**：聚合提交冻结 tip → tip 复跑前端三项 → 更新 PR 标题/正文/评论 → 停止等 Owner。
