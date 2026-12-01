@@ -1,5 +1,5 @@
 /**
- * 工作台：预览态 → 配置步骤（平台 → 真机/配套/拍摄日期 → 引擎 → 提交）。
+ * 工作台：导入后进入配置步骤（平台 → 真机/配套 → 引擎 → 提交）。
  */
 (function (global) {
   let lockedModal = null;
@@ -147,10 +147,10 @@
     { platform: "shopee", label: "Shopee", thumb: "assets/demo/demo-04.svg", hint: "800 方图" },
   ];
 
-  /** step 0 = 预览；1–4 = 平台 / 真机 / 引擎 / 提交 */
+  /** step 0 = 素材确认；1–4 = 平台 / 真机 / 引擎 / 提交 */
   const STEPS = [
     { n: 1, title: "平台规格", short: "平台" },
-    { n: 2, title: "真机与时间", short: "真机" },
+    { n: 2, title: "真机指纹", short: "真机" },
     { n: 3, title: "引擎档位", short: "引擎" },
     { n: 4, title: "命名 / 提交", short: "提交" },
   ];
@@ -168,12 +168,145 @@
   }
 
   function currentRecipeRow(state) {
-    const plat = (state.ui.recipe || {}).platform;
+    const ui = state.ui.recipe || {};
+    if (ui.recipeId) {
+      return (state.recipes || []).find((r) => r.id === ui.recipeId && r.enabled !== false) || null;
+    }
+    const plat = ui.platform;
     return (
-      (state.recipes || []).find((r) => r.platform === plat && r.enabled !== false) ||
-      (state.recipes || []).find((r) => r.platform === plat) ||
-      null
+      (state.recipes || []).find((r) => r.platform === plat && r.enabled !== false) || null
     );
+  }
+
+  function assetMarkLabel(a) {
+    if (a.ssimFail) return "保真";
+    if (a.fail) return "异常";
+    return "—";
+  }
+
+  function renderAssetTable(assets, selected) {
+    return `
+      <table class="data-table studio-asset-table">
+        <thead>
+          <tr>
+            <th style="width:36px"></th>
+            <th style="width:56px">预览</th>
+            <th>文件名</th>
+            <th>SKU</th>
+            <th style="width:72px">标记</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            assets.length
+              ? assets
+                  .map((a) => {
+                    const on = selected.has(a.id);
+                    const mark = assetMarkLabel(a);
+                    return `<tr class="studio-asset-row ${on ? "is-selected" : ""}" data-toggle="${a.id}">
+                      <td><input type="checkbox" data-asset-check="${a.id}" ${on ? "checked" : ""} /></td>
+                      <td><img class="studio-asset-thumb" src="${a.thumb}" alt="" width="40" height="40" /></td>
+                      <td class="mono">${a.name || "—"}</td>
+                      <td class="mono">${a.sku || "—"}</td>
+                      <td>${
+                        mark === "—"
+                          ? `<span class="muted">—</span>`
+                          : `<span class="pill ${
+                              a.fail ? "pill-danger" : "pill-muted"
+                            }">${mark}</span>`
+                      }</td>
+                    </tr>`;
+                  })
+                  .join("")
+              : V3UI.emptyRow
+                ? V3UI.emptyRow(5, "素材")
+                : `<tr><td colspan="5" class="muted">暂无素材</td></tr>`
+          }
+        </tbody>
+      </table>`;
+  }
+
+  function kvRows(rows) {
+    return V3UI.reportKvTable ? V3UI.reportKvTable(rows) : "";
+  }
+
+  /** 真机样张 EXIF → 扁平键值（无分区标题） */
+  function deviceExifFlatRows(device) {
+    if (!device) return [];
+    const dLabel = V3Store.deviceDisplayName
+      ? V3Store.deviceDisplayName(device)
+      : device.displayName || device.device_model || device.name;
+    const head = [
+      ["展示名", dLabel],
+      ["品牌", device.device_brand || "—"],
+      ["型号", device.device_model || "—"],
+      ["样张文件", device.name || "—"],
+      ["设备类型", device.device_type || "—"],
+      ["发布状态", device.status || "—"],
+    ];
+    const exif = {
+      ...(device.sample_exif || {}),
+      Make: (device.sample_exif && device.sample_exif.Make) || device.device_brand,
+      Model: (device.sample_exif && device.sample_exif.Model) || device.device_model,
+    };
+    const groups = V3UI.exifFiveGroupRows
+      ? V3UI.exifFiveGroupRows(exif, { hideEmpty: true })
+      : [];
+    const flat = groups.flatMap((g) => g.rows || []);
+    return head.concat(flat);
+  }
+
+  /** 预设全量非 AI → 扁平键值（无分区标题） */
+  function presetFlatRows(preset) {
+    if (!preset) return [];
+    if (V3UI.presetNonAiKeys && V3UI.formatPresetValue && V3UI.presetFieldLabel) {
+      return V3UI.presetNonAiKeys(preset)
+        .filter((k) => {
+          const v = preset[k];
+          return v != null && v !== "";
+        })
+        .map((k) => [V3UI.presetFieldLabel(k), V3UI.formatPresetValue(k, preset[k], preset)]);
+    }
+    return Object.keys(preset)
+      .filter((k) => !/^ai_/i.test(k) && preset[k] != null && preset[k] !== "")
+      .map((k) => [k, String(preset[k])]);
+  }
+
+  /**
+   * 生效参数：有配套预设则仅展示预设全量；未选预设则展示真机 EXIF。
+   * 单表、不分区。
+   */
+  function effectiveParamsFlatRows(state, device) {
+    const preset = state.ui.cameraPreset || null;
+    if (preset) return presetFlatRows(preset);
+    return deviceExifFlatRows(device);
+  }
+
+  function openDeviceParamsDialog(state) {
+    const id = state.ui.selectedDeviceId;
+    if (!id) {
+      V3App.toast("请先选择真机指纹", "error");
+      return;
+    }
+    const d = (state.deviceTemplates || []).find((x) => x.id === id);
+    if (!d) {
+      V3App.toast("真机不存在", "error");
+      return;
+    }
+    const hasPreset = !!state.ui.cameraPreset;
+    const rows = effectiveParamsFlatRows(state, d);
+    V3UI.openDialog({
+      title: hasPreset ? "生效参数 · 配套预设" : "生效参数 · 真机样张 EXIF",
+      theme: "dark",
+      bodyHtml: `
+        <p class="muted" style="margin:0 0 10px;font-size:12px">${
+          hasPreset ? "已选择配套预设，以下为预设全量参数（覆盖真机 EXIF）。" : "未指定配套预设，以下为真机样张 EXIF。"
+        }</p>
+        ${rows.length ? kvRows(rows) : `<p class="muted" style="margin:0">暂无参数</p>`}
+        <div class="modal-actions">
+          <button type="button" class="btn" data-dialog-close>关闭</button>
+        </div>`,
+    });
   }
 
   function bindLabel(state) {
@@ -240,28 +373,15 @@
         <button class="btn btn-sm" type="button" data-action="show-api">API 拉取</button>
         <button class="btn btn-sm btn-ghost studio-clear-btn" type="button" data-action="clear">清空</button>
       </div>
-      <div class="asset-grid">
-        ${assets
-          .map(
-            (a) => `
-          <div class="asset-card ${selected.has(a.id) ? "selected" : ""} ${a.fail || a.l1Fail ? "corrupt" : ""}" data-toggle="${a.id}">
-            <img class="thumb" src="${a.thumb}" alt="${a.name}" />
-            <div class="meta">
-              <div class="name">${a.name}</div>
-              <div class="sku">${a.sku}${a.l1Fail ? " · 质检样张" : a.ssimFail ? " · 保真样张" : a.fail ? " · 异常样张" : ""}</div>
-            </div>
-          </div>`
-          )
-          .join("")}
-      </div>`;
+      ${renderAssetTable(assets, selected)}`;
   }
 
   function renderStepProgress(step, hasAssets) {
     if (!hasAssets) {
-      return `<div class="studio-flow-hint">导入商品图后，确认图片再进入平台 → 真机 → 引擎 → 提交</div>`;
+      return `<div class="studio-flow-hint">先导入商品图，再按步骤填写：平台规格 → 真机/配套 → 引擎 → 提交</div>`;
     }
     if (step <= 0) {
-      return `<div class="studio-flow-hint">确认图片后点击「下一步」进入配置（平台 → 真机 → 引擎 → 提交）</div>`;
+      return `<div class="studio-flow-hint">确认素材后进入表单配置：平台规格 → 真机/配套 → 引擎 → 提交</div>`;
     }
     return `<div class="workflow-steps" role="navigation" aria-label="工作流步骤">
       ${STEPS.map((s) => {
@@ -293,14 +413,20 @@
           <div><dt>引擎档位</dt><dd>${recipe.tier || "未选"}</dd></div>
           <div><dt>真机</dt><dd>${bindLabel(state)}</dd></div>
           <div><dt>配套预设</dt><dd>${companionLabel(state)}</dd></div>
-          <div><dt>拍摄日期</dt><dd>${
-            (V3Store.getCaptureDate && V3Store.getCaptureDate()) || state.ui.captureDate || "未选择"
-          }</dd></div>
           <div><dt>已选张数</dt><dd>${selectedSize} / ${assetsLen}</dd></div>
           <div><dt>单价</dt><dd>${unit} 积分</dd></div>
           <div><dt>本批预估</dt><dd>${cost} 积分</dd></div>
           <div><dt>可用积分</dt><dd>${avail}</dd></div>
         </dl>
+        ${
+          step >= 2
+            ? `<div style="margin:8px 0 0">
+                <button type="button" class="btn btn-sm" id="studio-view-params" ${
+                  state.ui.selectedDeviceId ? "" : "disabled"
+                } style="width:100%">查看完整参数</button>
+              </div>`
+            : ""
+        }
         ${overLimit ? `<div class="form-banner error" style="margin:8px 0">超出单批上限</div>` : ""}
         <div class="studio-cart-actions">
           ${
@@ -350,7 +476,7 @@
     const platforms = [...new Set((state.recipes || []).map((r) => r.platform).filter(Boolean))];
     return `
       <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
-        <input id="studio-recipe-q" type="search" placeholder="搜索名称 / 平台" value="${(recipeFilter.q || "").replace(/"/g, "&quot;")}" style="min-width:160px;flex:1" />
+        <input id="studio-recipe-q" class="search-fixed" type="search" placeholder="搜索名称 / 平台" value="${(recipeFilter.q || "").replace(/"/g, "&quot;")}" />
         <select id="studio-recipe-plat">
           <option value="">全部平台</option>
           ${platforms
@@ -362,25 +488,46 @@
         </select>
         <button type="button" class="btn btn-sm" id="studio-recipe-search">筛选</button>
       </div>
-      <div class="platform-recipe-grid">
-        ${
-          slice.length
-            ? slice
-                .map((r) => {
-                  const active = curRow && curRow.id === r.id;
-                  const tile = PLATFORM_TILES.find((t) => t.platform === r.platform);
-                  return `<button type="button" class="platform-recipe-card ${active ? "active" : ""}" data-recipe-id="${r.id}" data-platform="${r.platform}">
-                    <div class="prc-name">${r.name || r.platform}</div>
-                    <div class="prc-meta">${r.platform}${r.targetSize ? ` · ${r.targetSize}` : ""}${
-                      r.pureWhiteBg === true ? " · 纯白底" : ""
-                    }</div>
-                    ${tile ? `<div class="prc-hint">${tile.hint || ""}</div>` : ""}
-                  </button>`;
-                })
-                .join("")
-            : `<div class="form-banner warn">无匹配规格</div>`
-        }
-      </div>
+      <table class="data-table studio-recipe-table">
+        <thead>
+          <tr>
+            <th style="width:36px">选</th>
+            <th>平台</th>
+            <th>规格名称</th>
+            <th>纯白底</th>
+            <th>目标尺寸</th>
+            <th>体积上限</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            slice.length
+              ? slice
+                  .map((r) => {
+                    const active = curRow && curRow.id === r.id;
+                    const white =
+                      r.pureWhiteBg === true ? "是" : r.pureWhiteBg === false ? "否" : "—";
+                    const extra = [r.subjectRatio, r.constraints].filter(Boolean).join("；");
+                    return `<tr class="studio-recipe-row ${active ? "is-selected" : ""}" data-recipe-id="${r.id}" data-platform="${r.platform}" style="cursor:pointer">
+                      <td><input type="radio" name="studio-recipe-pick" ${active ? "checked" : ""} /></td>
+                      <td>${r.platform || "—"}</td>
+                      <td>${r.name || "—"}${
+                        extra
+                          ? `<div class="muted" style="font-size:11px;margin-top:2px">${extra}</div>`
+                          : ""
+                      }</td>
+                      <td>${white}</td>
+                      <td class="mono">${r.targetSize || "—"}</td>
+                      <td class="mono">${r.maxFileSizeMb != null ? `${r.maxFileSizeMb} MB` : "—"}</td>
+                    </tr>`;
+                  })
+                  .join("")
+              : V3UI.emptyRow
+                ? V3UI.emptyRow(6, "平台规格")
+                : `<tr><td colspan="6" class="muted">无匹配规格</td></tr>`
+          }
+        </tbody>
+      </table>
       ${
         pages > 1
           ? `<div class="toolbar" style="margin-top:10px;justify-content:center;gap:8px">
@@ -405,9 +552,6 @@
       state.ui.selectedDeviceId && V3Store.listCompanionPresetsForDevice
         ? V3Store.listCompanionPresetsForDevice(state.ui.selectedDeviceId)
         : [];
-    const captureDate =
-      (V3Store.getCaptureDate && V3Store.getCaptureDate()) || state.ui.captureDate || "";
-    const maxDate = (V3Store.todayYmd && V3Store.todayYmd()) || "";
     if (!row) {
       return `<div class="form-banner error">请先在上一步选择平台规格</div>`;
     }
@@ -452,20 +596,17 @@
             })
             .join("")}
         </select>
-      </div>
-      <div class="field">
-        <label>拍摄日期 <span class="req">*</span></label>
-        <input type="date" id="studio-capture-date" required value="${captureDate}" max="${maxDate}" />
       </div>`;
   }
 
   function renderStepBody(state, step, unit, avail, cost, shortfall, insufficient, overLimit, limit) {
     const recipe = state.ui.recipe;
-    const tierBtn = (tier, label, sub) => {
+    const tierBtn = (tier, label, costLabel, desc) => {
       const active = recipe.tier === tier;
-      return `<button type="button" class="recipe-opt ${active ? "active" : ""}" data-tier="${tier}">
+      return `<button type="button" class="recipe-opt tier-opt ${active ? "active" : ""}" data-tier="${tier}">
         <div class="plat">${label}</div>
-        <div class="tier">${sub}</div>
+        <div class="tier">${costLabel}</div>
+        <div class="tier-desc">${desc}</div>
       </button>`;
     };
 
@@ -477,18 +618,33 @@
     }
     if (step === 2) {
       return `
-        <h3>真机与时间</h3>
-        <p class="muted step-lead">选择真机指纹、配套预设与拍摄日期。</p>
+        <h3>真机指纹</h3>
         ${renderDeviceStep(state)}`;
     }
     if (step === 3) {
+      const costs = V3Store.TIER_COST || {};
       return `
         <h3>引擎档位</h3>
         <p class="muted step-lead">按效果与积分成本选择处理档位。</p>
-        <div class="tier-grid">
-          ${tierBtn("standard", "Standard", `${(V3Store.TIER_COST || {}).standard || 1} 积分/张`)}
-          ${tierBtn("pro", "Pro", `${(V3Store.TIER_COST || {}).pro || 3} 积分/张`)}
-          ${tierBtn("max", "MAX", `${(V3Store.TIER_COST || {}).max || 5} 积分/张`)}
+        <div class="tier-grid tier-grid-desc">
+          ${tierBtn(
+            "standard",
+            "Standard",
+            `${costs.standard || 1} 积分/张`,
+            "未通过时自动免费重做 1 次；仍未通过则退回本张积分。适合日常上架、批量出图。"
+          )}
+          ${tierBtn(
+            "pro",
+            "Pro",
+            `${costs.pro || 3} 积分/张`,
+            "适合主图/详情等对画质更敏感的场景。"
+          )}
+          ${tierBtn(
+            "max",
+            "MAX",
+            `${costs.max || 5} 积分/张`,
+            "适合高客单、需验真留档的场景。"
+          )}
         </div>`;
     }
     return `
@@ -528,20 +684,7 @@
           <button class="btn btn-sm" type="button" data-action="show-api">API 拉取</button>
           <button class="btn btn-sm btn-ghost studio-clear-btn" type="button" data-action="clear">清空</button>
         </div>
-        <div class="asset-grid asset-grid-compact">
-          ${assets
-            .map(
-              (a) => `
-            <div class="asset-card ${selected.has(a.id) ? "selected" : ""} ${a.fail || a.l1Fail ? "corrupt" : ""}" data-toggle="${a.id}">
-              <img class="thumb" src="${a.thumb}" alt="${a.name}" />
-              <div class="meta">
-                <div class="name">${a.name}</div>
-                <div class="sku">${a.sku}${a.l1Fail ? " · 质检样张" : a.ssimFail ? " · 保真样张" : a.fail ? " · 异常样张" : ""}</div>
-              </div>
-            </div>`
-            )
-            .join("")}
-        </div>
+        ${renderAssetTable(assets, selected)}
       </div>`;
   }
 
@@ -679,8 +822,17 @@
         global.V3App.render();
       };
     });
-    root.querySelectorAll("[data-toggle]").forEach((el) => {
-      el.addEventListener("click", () => V3Store.toggleAsset(el.getAttribute("data-toggle")));
+    root.querySelectorAll("tr[data-toggle]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        if (e.target && e.target.closest("input[data-asset-check]")) return;
+        V3Store.toggleAsset(el.getAttribute("data-toggle"));
+      });
+    });
+    root.querySelectorAll("input[data-asset-check]").forEach((el) => {
+      el.addEventListener("click", (e) => e.stopPropagation());
+      el.addEventListener("change", () =>
+        V3Store.toggleAsset(el.getAttribute("data-asset-check"))
+      );
     });
     root.querySelectorAll("[data-goto-step]").forEach((el) => {
       el.addEventListener("click", () => {
@@ -688,18 +840,20 @@
         if (n >= 0) V3Store.setWorkflowStep(n);
       });
     });
-    const applyRecipePick = (plat) => {
-      V3Store.setPlatform(plat);
+    const applyRecipePick = (plat, recipeId) => {
+      V3Store.setPlatform(plat, recipeId || null);
       if (V3Store.applyPlatformFingerprintBinding) V3Store.applyPlatformFingerprintBinding(plat);
       V3App.toast("已选择平台规格", "ok");
     };
-    root.querySelectorAll("[data-recipe-id]").forEach((el) => {
-      el.addEventListener("click", () => applyRecipePick(el.getAttribute("data-platform")));
+    root.querySelectorAll("tr[data-recipe-id]").forEach((el) => {
+      el.addEventListener("click", () =>
+        applyRecipePick(el.getAttribute("data-platform"), el.getAttribute("data-recipe-id"))
+      );
     });
-    root.querySelectorAll("[data-platform]").forEach((el) => {
-      if (el.hasAttribute("data-recipe-id")) return;
-      el.addEventListener("click", () => applyRecipePick(el.getAttribute("data-platform")));
-    });
+    const viewParams = root.querySelector("#studio-view-params");
+    if (viewParams) {
+      viewParams.onclick = () => openDeviceParamsDialog(V3Store.getState());
+    }
     const rq = root.querySelector("#studio-recipe-q");
     const rp = root.querySelector("#studio-recipe-plat");
     const rs = root.querySelector("#studio-recipe-search");
@@ -748,17 +902,6 @@
         if (!r.ok) V3App.toast(V3UI.userError(r) || r.message, "error");
       });
     }
-    const dateSel = root.querySelector("#studio-capture-date");
-    if (dateSel) {
-      dateSel.addEventListener("change", () => {
-        const r = V3Store.setCaptureDate(dateSel.value || null);
-        if (r && !r.ok) {
-          V3App.toast(r.message, "error");
-          dateSel.value = (V3Store.getCaptureDate && V3Store.getCaptureDate()) || "";
-        }
-      });
-    }
-
     const naming = root.querySelector("#naming");
     if (naming) {
       naming.addEventListener("change", () =>
@@ -842,8 +985,8 @@
         const cur = Number(st.ui.workflowStep);
         const base = Number.isFinite(cur) ? cur : 0;
         if (base === 1) {
-          if (!(st.ui.recipe && st.ui.recipe.platform)) {
-            V3App.toast("请先选择平台规格", "error");
+          if (!currentRecipeRow(st)) {
+            V3App.toast("请选择启用的平台规格", "error");
             return;
           }
         }
@@ -861,12 +1004,6 @@
             V3App.toast("请先选择真机指纹", "error");
             return;
           }
-          const cap =
-            (V3Store.getCaptureDate && V3Store.getCaptureDate()) || st.ui.captureDate || "";
-          if (!cap || (V3Store.isValidCaptureDate && !V3Store.isValidCaptureDate(cap))) {
-            V3App.toast("请选择拍摄日期（不可为空，且不可选未来日）", "error");
-            return;
-          }
         }
         V3Store.setWorkflowStep(Math.min(MAX_STEP, base + 1));
       } else if (action === "trim-to-avail" || action === "trim-modal") {
@@ -881,11 +1018,6 @@
       } else if (action === "submit") {
         if (!V3Store.getState().ui.selectedDeviceId) {
           V3App.toast("请先选择真机指纹", "error");
-          return;
-        }
-        const capDate = V3Store.getCaptureDate && V3Store.getCaptureDate();
-        if (!capDate) {
-          V3App.toast("请选择拍摄日期后再提交", "error");
           return;
         }
         const r = V3Store.createBatch();

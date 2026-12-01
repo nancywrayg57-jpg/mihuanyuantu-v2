@@ -7,6 +7,10 @@
   let detailId = null;
   /** @type {{ name: string, url: string }[]} */
   let shotDraft = [];
+  let createDraft = {};
+  let createRevision = 0;
+  let pendingShots = 0;
+  let pendingBytes = 0;
 
   const TYPE_OPTS = [
     ["LOCK_IMAGE", "锁图申诉"],
@@ -25,44 +29,23 @@
 
   function openCreate() {
     revokeShots();
+    createRevision += 1;
+    createDraft = {};
+    pendingShots = 0;
+    pendingBytes = 0;
     createOpen = true;
     detailId = null;
   }
 
   function closeCreate() {
     createOpen = false;
+    createRevision += 1;
+    createDraft = {};
     revokeShots();
   }
 
   function renderDetailHtml(ticket) {
-    if (!ticket) return `<p class="muted">工单不存在</p>`;
-    const shots = ticket.screenshots || [];
-    return `
-      <table class="detail-kv">
-        <tr><th>工单号</th><td>${ticket.id}</td></tr>
-        <tr><th>类型</th><td>${V3UI.appealTypeLabel(ticket.type)}</td></tr>
-        <tr><th>状态</th><td>${V3UI.appealStatusLabel(ticket.status)}</td></tr>
-        <tr><th>错误摘要</th><td>${ticket.summary || "—"}</td></tr>
-        <tr><th>详细描述</th><td>${ticket.description ? String(ticket.description).replace(/</g, "&lt;") : "—"}</td></tr>
-        <tr><th>提交账号</th><td>${ticket.submitterEmail || ticket.submitterName || "—"}</td></tr>
-        <tr><th>租户</th><td>${ticket.tenant || "—"}</td></tr>
-        <tr><th>创建时间</th><td>${ticket.createdAt ? V3UI.formatDateTime(ticket.createdAt) : "—"}</td></tr>
-        <tr><th>截图</th><td>
-          ${
-            shots.length
-              ? `<div class="ticket-shot-grid">${shots
-                  .map(
-                    (s) =>
-                      `<a href="${s.url}" target="_blank" rel="noopener"><img src="${s.url}" alt="${(s.name || "").replace(
-                        /"/g,
-                        ""
-                      )}" /></a>`
-                  )
-                  .join("")}</div>`
-              : "—"
-          }
-        </td></tr>
-      </table>`;
+    return V3UI.renderTicketDetailHtml(ticket);
   }
 
   function renderCreateDialog(session) {
@@ -76,7 +59,7 @@
             <label>工单类型 <span class="req">*</span></label>
             <select id="tk-type">
               <option value="">请选择</option>
-              ${TYPE_OPTS.map(([v, lab]) => `<option value="${v}">${lab}</option>`).join("")}
+              ${TYPE_OPTS.map(([v, lab]) => `<option value="${v}" ${createDraft.type === v ? "selected" : ""}>${lab}</option>`).join("")}
             </select>
           </div>
           <div class="form-row">
@@ -85,14 +68,14 @@
           </div>
           <div class="form-row">
             <label>错误摘要 <span class="req">*</span></label>
-            <input id="tk-summary" type="text" maxlength="120" placeholder="一句话描述异常现象" />
+            <input id="tk-summary" type="text" maxlength="200" placeholder="一句话描述异常现象" value="${V3UI.ticketEscape(createDraft.summary || "")}" />
           </div>
           <div class="form-row">
             <label>详细描述</label>
-            <textarea id="tk-desc" rows="4" placeholder="可选：补充复现步骤、影响范围等"></textarea>
+            <textarea id="tk-desc" maxlength="5000" rows="4" placeholder="可选：补充复现步骤、影响范围等">${V3UI.ticketEscape(createDraft.description || "")}</textarea>
           </div>
           <div class="form-row">
-            <label>截图 <span class="muted">（最多 6 张 · JPG/PNG/BMP）</span></label>
+            <label>截图 <span class="muted">（最多6张 · 单张≤1MB、总计≤2MB · JPG/PNG/BMP）</span></label>
             <div class="ticket-shot-drop" id="tk-shot-drop" tabindex="0">
               <p class="muted" style="margin:0 0 8px">点击或拖拽上传 · 已选 <span id="tk-shot-n">${shotDraft.length}</span>/6 张</p>
               <input id="tk-shot-input" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden />
@@ -109,13 +92,16 @@
           </div>
           <div class="modal-actions">
             <button type="button" class="btn" data-close-create>取消</button>
-            <button type="button" class="btn btn-primary" id="tk-submit">提交工单</button>
+            <button type="button" class="btn btn-primary" id="tk-submit" ${pendingShots ? "disabled" : ""}>提交工单</button>
           </div>
         </div>
       </div>`;
   }
 
   function bindCreate(root, session, rerender) {
+    root.querySelector("#tk-type").onchange = (e) => { createDraft.type = e.target.value; };
+    root.querySelector("#tk-summary").oninput = (e) => { createDraft.summary = e.target.value; };
+    root.querySelector("#tk-desc").oninput = (e) => { createDraft.description = e.target.value; };
     const stop = root.querySelector("[data-stop]");
     if (stop) stop.addEventListener("click", (e) => e.stopPropagation());
     root.querySelectorAll("[data-close-create]").forEach((el) => {
@@ -129,15 +115,28 @@
     const pick = root.querySelector("#tk-shot-pick");
     const input = root.querySelector("#tk-shot-input");
     const drop = root.querySelector("#tk-shot-drop");
-    const addFiles = (fileList) => {
+    const addFiles = async (fileList) => {
+      const revision = createRevision;
       const files = Array.from(fileList || []).filter((f) =>
         /\.(jpe?g|png|bmp)$/i.test(f.name) || /image\/(jpeg|png|bmp)/.test(f.type)
       );
-      files.forEach((f) => {
-        if (shotDraft.length >= 6) return;
-        shotDraft.push({ name: f.name, url: URL.createObjectURL(f) });
-      });
-      if (files.length) rerender();
+      for (const f of files) {
+        if (shotDraft.length + pendingShots >= 6) break;
+        if (!createOpen || revision !== createRevision) break;
+        if (f.size > 1024 * 1024 || shotDraft.reduce((n, s) => n + s.size, 0) + pendingBytes + f.size > 2 * 1024 * 1024) {
+          V3App.toast("截图单张最多1MB，总计最多2MB", "error"); continue;
+        }
+        pendingShots += 1;
+        pendingBytes += f.size;
+        const submit = root.querySelector("#tk-submit");
+        if (submit) submit.disabled = true;
+        try {
+          const url = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("截图读取失败")); reader.readAsDataURL(f); });
+          if (createOpen && revision === createRevision) shotDraft.push({ name: f.name, url, size: f.size });
+        } catch { if (revision === createRevision) V3App.toast("截图读取失败，请重试", "error"); }
+        finally { if (revision === createRevision) { pendingShots -= 1; pendingBytes -= f.size; } }
+      }
+      if (createOpen && revision === createRevision) rerender();
     };
     if (pick && input) {
       pick.onclick = () => input.click();
@@ -172,6 +171,7 @@
     const submit = root.querySelector("#tk-submit");
     if (submit) {
       submit.onclick = () => {
+        if (pendingShots) return;
         const type = (root.querySelector("#tk-type") || {}).value || "";
         const summary = ((root.querySelector("#tk-summary") || {}).value || "").trim();
         const description = ((root.querySelector("#tk-desc") || {}).value || "").trim();
@@ -226,7 +226,7 @@
                         (a) => `<tr>
                           <td>${a.id}</td>
                           <td>${V3UI.appealTypeLabel(a.type)}</td>
-                          <td>${a.summary || "—"}</td>
+                          <td>${V3UI.ticketEscape(a.summary || "—")}</td>
                           <td><span class="pill">${V3UI.appealStatusLabel(a.status)}</span></td>
                           <td>${a.createdAt ? V3UI.formatDateTime(a.createdAt) : "—"}</td>
                           <td class="ops-cell"><div class="cell-actions">
@@ -246,7 +246,7 @@
       ${
         detail
           ? `<div class="modal-backdrop" data-close-detail>
-              <div class="modal modal-with-close" style="max-width:560px" data-stop-detail>
+              <div class="modal modal-with-close" style="width:calc(100vw - 32px);max-width:780px;max-height:88vh;overflow:auto" data-stop-detail>
                 <button type="button" class="modal-close-x" data-close-detail aria-label="关闭">×</button>
                 <h3>工单详情</h3>
                 ${renderDetailHtml(detail)}

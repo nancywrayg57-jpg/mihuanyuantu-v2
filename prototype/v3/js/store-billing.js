@@ -224,14 +224,17 @@
     if (sub.status !== "ACTIVE") {
       return { ok: false, message: "仅生效中的订阅可报告支付争议" };
     }
-    sub.status = "FROZEN_DISPUTE";
-    pushLedger({ type: "DISPUTE_FREEZE", amount: 0, note: "charge.dispute.created · 租户冻结" });
-    pushAudit({ type: "DISPUTE_FREEZE", code: "FROZEN_DISPUTE" });
-
     ensureAdminCollections(state);
+    const email = state.session?.email;
+    const tenants = (state.tenants || []).filter((tenant) => tenant.ownerEmail === email && tenant.name === state.session?.tenantName);
+    if (email !== S().DEMO_ACCOUNT?.email || tenants.length !== 1) {
+      return { ok: false, message: "无法确认已订阅的演示租户" };
+    }
+    const tenant = tenants[0];
     const order = {
       id: uid("ord"),
-      tenant: state.session?.tenantName || "演示租户",
+      tenant: tenant.name,
+      tenantId: tenant.id,
       type: "SANDBOX_SUB",
       plan: sub.plan,
       amount: PLANS[sub.plan]?.priceCny || 0,
@@ -240,10 +243,17 @@
       voucher: "NONE",
       createdAt: nowIso(),
     };
+    sub.status = "FROZEN_DISPUTE";
+    sub.disputeOrderId = order.id;
+    sub.disputeTenantId = tenant.id;
+    pushLedger({ type: "DISPUTE_FREEZE", amount: 0, note: "charge.dispute.created · 租户冻结" });
+    pushAudit({ type: "DISPUTE_FREEZE", code: "FROZEN_DISPUTE" });
     state.orders.unshift(order);
     state.appeals.unshift({
       id: uid("apl"),
-      tenant: state.session?.tenantName || "演示租户",
+      tenant: tenant.name,
+      tenantId: tenant.id,
+      submitterEmail: email,
       type: "UNFREEZE",
       status: "OPEN",
       summary: "沙箱拒付冻结 · 申请解封",
@@ -265,21 +275,6 @@
     sub.status = "NONE";
     sub.periodEnd = null;
     pushLedger({ type: "SANDBOX_CANCEL", amount: 0, note: "取消沙箱订阅（积分余额保留）" });
-    S().emit();
-    return { ok: true };
-  }
-
-  function unfreezeSubscriptionFromAppeal() {
-    const state = S().getState();
-    const sub = ensureSubscription(state);
-    if (sub.status !== "FROZEN_DISPUTE") return { ok: false, message: "当前非冻结态" };
-    sub.status = "ACTIVE";
-    pushLedger({ type: "DISPUTE_UNFREEZE", amount: 0, note: "争议解封 · 订阅已恢复" });
-    pushAudit({ type: "ND004_DEMO_WRITE", action: "DISPUTE_UNFREEZE" });
-    ensureAdminCollections(state);
-    state.orders.forEach((o) => {
-      if (o.status === "FROZEN_DISPUTE") o.status = "SANDBOX_PAID";
-    });
     S().emit();
     return { ok: true };
   }
@@ -337,7 +332,6 @@
     buyElastic,
     simulateDispute,
     cancelSandboxSubscription,
-    unfreezeSubscriptionFromAppeal,
     isTenantFrozen,
     topUpCredits,
     resetDemoData,

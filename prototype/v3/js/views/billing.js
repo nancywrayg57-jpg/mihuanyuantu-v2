@@ -23,7 +23,7 @@
     const c = state.credits;
     const avail = V3Store.availableCredits();
     const expireAt = state.creditExpireAt ? new Date(state.creditExpireAt) : endOfNextMonth();
-    const ledgerPage = V3UI.paginate(state.ledger || [], pages.ledger);
+    const ledgerPage = V3UI.paginate(V3Store.listMerchantLedger(), pages.ledger);
     pages.ledger = ledgerPage.page;
 
     root.innerHTML = `
@@ -71,7 +71,7 @@
                           <td>${V3UI.formatDateTime(e.at)}</td>
                           <td>${V3UI.ledgerTypeLabel(e.type)}</td>
                           <td>${e.amount == null ? "—" : e.amount}</td>
-                          <td>${V3UI.ledgerNoteLabel(e.note)}</td>
+                          <td>${V3UI.ticketEscape(V3UI.ledgerNoteLabel(e.note))}</td>
                         </tr>`
                       )
                       .join("")

@@ -52,10 +52,11 @@
       activeTaskId = tasks[0]?.id || batch.tasks[0]?.id || null;
     }
     const active = batch.tasks.find((t) => t.id === activeTaskId) || null;
+    const retry = V3Store.validateBatchRetry(batch);
     let report = null;
     if (withReport && active) {
-      if (active.reportId && V3Store.getReport) report = V3Store.getReport(active.reportId);
-      if (!report && V3Store.ensureTaskReport) report = V3Store.ensureTaskReport(active, batch);
+      if (V3Store.ensureTaskReport) report = V3Store.ensureTaskReport(active, batch);
+      else if (active.reportId && V3Store.getReport) report = V3Store.getReport(active.reportId);
     }
     const reportHtml =
       withReport && V3UI.renderReportBodyHtml
@@ -173,7 +174,9 @@
               }
               ${
                 active && (active.status === "SUCCESS" || active.status === "FAILED")
-                  ? `<div class="skip-white-box">
+                  ? !retry.ok
+                    ? `<div class="form-banner error">${retry.message}</div>`
+                    : `<div class="skip-white-box">
                       <div class="skip-white-row">
                         <label class="skip-white-label">
                           <input type="checkbox" id="skip-white" ${active.skipWhiteBg ? "checked" : ""} />

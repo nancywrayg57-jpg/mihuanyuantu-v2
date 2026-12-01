@@ -277,11 +277,14 @@
       validate: "PASS",
       status: "DRAFT",
       updatedAt: nowIso(),
-      displayName: `Apple iPhone 15 Pro · ${sampleShort}`,
+      // The prototype runs without an EXIF reader or upload backend.
+      sampleExifSource: "prototype_demo",
+      sample_exif: { DateTimeOriginal: "2026:11:24 12:00:00" },
+      displayName: `Apple iPhone 15 Pro · ${sampleShort}（模拟样张）`,
     };
     state.deviceTemplates.unshift(row);
     S().emit();
-    return { ok: true, deviceId: id, message: "指纹提取完成且校验 0 Error，可发布；发布后约 3 秒对新任务生效" };
+    return { ok: true, deviceId: id, message: "模拟指纹校验通过，可发布演示样张" };
   }
 
   const originalPublish = S().publishDevice;

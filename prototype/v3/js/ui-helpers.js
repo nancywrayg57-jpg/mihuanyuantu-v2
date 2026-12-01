@@ -22,7 +22,12 @@
     ERR_DUAL_SIGN_SAME_ACTOR: "发起人不能确认自己的申请，请更换账号复核",
     ERR_TRIAL_DEVICE_REUSED: "该设备已领取过体验额度，无法重复发放",
     SEED_CREDENTIAL_REVOKED: "该登录方式已失效，请使用正式账号登录",
-    EXIF_VALIDATE_FAILED: "样张校验未通过，无法发布",
+    EXIF_VALIDATE_FAILED: "样张校验未通过（exiftool -validate 非 0 Error），无法发布",
+    CAPTURE_TIME_MISSING: "缺少拍摄时间",
+    OUTPUT_SPEC_INVALID: "缺少有效的平台规格快照或目标尺寸，请修正规格后重新提交批次",
+    DEVICE_REQUIRED: "请选择真机指纹后再提交",
+    DEVICE_NOT_ALLOWED: "所选真机不在该规格允许列表中",
+    NO_ALLOWED_DEVICES: "该平台规格未配置允许真机，请联系运营或更换规格",
     L1_FORENSICS_FAILED: "本地质检未通过",
     FIDELITY_GATE_FAILED: "图片保真检查未通过，系统已自动退回本次积分，可稍后重试",
     SOURCE_CORRUPT: "源图损坏，无法处理",
@@ -95,7 +100,7 @@
     OPEN: "待受理",
     IN_REVIEW: "处理中",
     RESOLVED_UNFROZEN: "已解封",
-    CORRECTED: "已纠正",
+    CORRECTED: "已解决",
     CLOSED: "已关闭",
     PENDING_DUAL: "待复核",
     PENDING_DUAL_SIGN: "待复核",
@@ -346,6 +351,413 @@
   }
 
   /** 报告正文（详情层 / 弹窗共用；无报告时给空态，不假装验真） */
+  function exifDispVal(v) {
+    return v == null || v === "" ? "无" : String(v);
+  }
+
+  /** 五类 EXIF 行：对齐旧仓 exifToolWriter 写入面（原型展示）
+   * @param {object} exif
+   * @param {{ hideEmpty?: boolean }} [opts] hideEmpty=true 时跳过「无」行（样张视图用，避免把仅属预设的键刷成「无」）
+   */
+  function exifFiveGroupRows(exif, opts) {
+    const e = exif || {};
+    const hideEmpty = !!(opts && opts.hideEmpty);
+    const fnum =
+      e.FNumber == null || e.FNumber === ""
+        ? "无"
+        : String(e.FNumber).startsWith("f")
+          ? String(e.FNumber)
+          : `f/${e.FNumber}`;
+    const res =
+      e.ExifImageWidth != null && e.ExifImageHeight != null
+        ? `${e.ExifImageWidth}×${e.ExifImageHeight}`
+        : "无";
+    const groups = [
+      {
+        title: "拍摄参数",
+        rows: [
+          ["光圈", fnum],
+          ["快门", exifDispVal(e.ExposureTime)],
+          ["快门类型", exifDispVal(e.ShutterType)],
+          ["ISO", exifDispVal(e.ISO)],
+          ["焦距", exifDispVal(e.FocalLength)],
+          ["等效焦距", exifDispVal(e.FocalLengthIn35mmFormat)],
+          ["曝光补偿", exifDispVal(e.ExposureCompensation != null ? e.ExposureCompensation : e.ExposureBiasValue)],
+          ["曝光模式", exifDispVal(e.ExposureMode)],
+          ["曝光程序", exifDispVal(e.ExposureProgram)],
+          ["闪光灯", exifDispVal(e.Flash)],
+          ["场景", exifDispVal(e.SceneCaptureType)],
+          ["主体距离", exifDispVal(e.SubjectDistance)],
+          ["色温 (K)", exifDispVal(e.ColorTemperature)],
+          ["环境光", exifDispVal(e.AmbientLight)],
+        ],
+      },
+      {
+        title: "设备",
+        rows: [
+          ["品牌", exifDispVal(e.Make)],
+          ["型号", exifDispVal(e.Model)],
+          ["镜头品牌", exifDispVal(e.LensMake)],
+          ["镜头型号", exifDispVal(e.LensModel)],
+          ["最大光圈", exifDispVal(e.MaxApertureValue)],
+          ["传感器类型", exifDispVal(e.SensorType)],
+          ["传感器尺寸", exifDispVal(e.SensorSize)],
+          ["防抖", exifDispVal(e.Stabilization)],
+          ["软件", exifDispVal(e.Software)],
+          ["作者", exifDispVal(e.Artist)],
+          ["版权", exifDispVal(e.Copyright)],
+          ["图像描述", exifDispVal(e.ImageDescription)],
+        ],
+      },
+      {
+        title: "时间",
+        rows: [
+          ["DateTimeOriginal", exifDispVal(e.DateTimeOriginal)],
+          ["CreateDate", exifDispVal(e.CreateDate)],
+          ["ModifyDate", exifDispVal(e.ModifyDate)],
+          ["DateTime", exifDispVal(e.DateTime || e.DateTimeOriginal)],
+        ],
+      },
+      {
+        title: "位置",
+        rows: [
+          ["GPS 纬度", exifDispVal(e.GPSLatitude)],
+          ["GPS 经度", exifDispVal(e.GPSLongitude)],
+          ["GPS 海拔", exifDispVal(e.GPSAltitude)],
+          ["GPS 模式", exifDispVal(e.GPSMode)],
+        ],
+      },
+      {
+        title: "其他",
+        rows: [
+          ["白平衡", exifDispVal(e.WhiteBalance)],
+          ["光源", exifDispVal(e.LightSource)],
+          ["测光模式", exifDispVal(e.MeteringMode)],
+          ["色彩空间", exifDispVal(e.ColorSpace)],
+          ["色彩模式", exifDispVal(e.ColorMode)],
+          ["色深", exifDispVal(e.ColorDepth)],
+          ["锐化", exifDispVal(e.Sharpness)],
+          ["降噪", exifDispVal(e.NoiseReduction)],
+          ["图像格式", exifDispVal(e.ImageFormat)],
+          ["像素密度", exifDispVal(e.PixelDensity)],
+          ["压缩比", exifDispVal(e.CompressionRatio)],
+          ["分辨率", res],
+          ["方向", exifDispVal(e.Orientation)],
+          ["焦平面 X 分辨率", exifDispVal(e.FocalPlaneXResolution)],
+          ["焦平面 Y 分辨率", exifDispVal(e.FocalPlaneYResolution)],
+          ["焦平面分辨率单位", exifDispVal(e.FocalPlaneResolutionUnit)],
+        ],
+      },
+    ];
+    if (!hideEmpty) return groups;
+    return groups
+      .map((g) => ({
+        ...g,
+        rows: g.rows.filter(([, v]) => v != null && v !== "" && v !== "无" && v !== "—"),
+      }))
+      .filter((g) => g.rows.length);
+  }
+
+  /**
+   * 预设 → 成图 EXIF 形（与 store buildSharedShootParams 键面对齐，无样张回落）。
+   * 管理端/工作台弹窗与报告五类同源展示。
+   */
+  function presetToCaptureExifShape(preset) {
+    if (global.V3Store && typeof global.V3Store.buildSharedShootParams === "function") {
+      return global.V3Store.buildSharedShootParams(null, preset) || {};
+    }
+    const p = preset || {};
+    const skipGps = String(p.gps_mode || "").toLowerCase() === "none";
+    return {
+      Make: p.camera_make,
+      Model: p.camera_model,
+      FNumber: p.aperture,
+      ExposureTime: p.shutter_speed,
+      ShutterType: p.shutter_type,
+      ISO: p.iso,
+      FocalLength: p.focal_length != null && p.focal_length !== "" ? `${p.focal_length} mm` : null,
+      FocalLengthIn35mmFormat:
+        p.focal_length_equiv != null && p.focal_length_equiv !== ""
+          ? `${p.focal_length_equiv} mm`
+          : null,
+      ExposureCompensation: p.exposure_compensation != null ? p.exposure_compensation : p.ev_value,
+      ExposureMode: p.exposure_mode,
+      Flash: p.flash_mode,
+      SceneCaptureType: p.scene_mode || p.scene_type,
+      SubjectDistance: p.focus_distance,
+      ColorTemperature: p.color_temperature,
+      AmbientLight: p.ambient_light,
+      LensMake: p.lens_make,
+      LensModel: p.lens_model,
+      MaxApertureValue: p.lens_max_aperture,
+      SensorType: p.sensor_type,
+      SensorSize: p.sensor_size,
+      Stabilization: p.stabilization,
+      Software: p.software,
+      Artist: p.author,
+      Copyright: p.copyright,
+      ImageDescription: p.image_description,
+      WhiteBalance: p.white_balance,
+      MeteringMode: p.metering_mode,
+      ColorSpace: p.color_space,
+      ColorMode: p.color_mode,
+      ColorDepth: p.color_depth,
+      Sharpness: p.sharpening,
+      NoiseReduction: p.noise_reduction,
+      ImageFormat: p.image_format,
+      PixelDensity: p.pixel_density,
+      CompressionRatio: p.compression_ratio,
+      ExifImageWidth: p.image_width,
+      ExifImageHeight: p.image_height,
+      Orientation: p.image_orientation,
+      FocalPlaneXResolution: p.focal_plane_x_res,
+      FocalPlaneYResolution: p.focal_plane_y_res,
+      FocalPlaneResolutionUnit: p.focal_plane_res_unit,
+      GPSLatitude: skipGps ? null : p.gps_latitude,
+      GPSLongitude: skipGps ? null : p.gps_longitude,
+      GPSAltitude: skipGps ? null : p.gps_altitude,
+      GPSMode: p.gps_mode,
+    };
+  }
+
+  /** 预设成图相关参数行（薄摘要；完整五类请用 presetExifFiveGroupRows） */
+  function presetShootParamRows(preset) {
+    if (!preset) return [];
+    const keys = [
+      "aperture",
+      "shutter_speed",
+      "iso",
+      "focal_length",
+      "focal_length_equiv",
+      "exposure_compensation",
+      "white_balance",
+      "metering_mode",
+      "flash_mode",
+      "lens_model",
+    ];
+    return keys
+      .filter((k) => !isPresetEmptyValue(preset[k]))
+      .map((k) => [presetFieldLabel(k), formatPresetValue(k, preset[k], preset)]);
+  }
+
+  /** 预设 → 成图 EXIF 五类（与报告同源） */
+  function presetExifFiveGroupRows(preset, opts) {
+    return exifFiveGroupRows(presetToCaptureExifShape(preset), opts);
+  }
+
+  function renderPresetExifFiveHtml(preset, opts) {
+    const groups = presetExifFiveGroupRows(preset, opts);
+    if (!groups.length) return "";
+    return groups
+      .map(
+        (g) => `<h4 class="detail-block-title">成图 EXIF · ${g.title}</h4>${reportKvTable(g.rows)}`
+      )
+      .join("");
+  }
+
+  function renderExifFiveHtml(exif) {
+    return exifFiveGroupRows(exif)
+      .map(
+        (g) => `<div class="report-section">
+        <div class="report-section-title">EXIF · ${g.title}</div>
+        ${reportKvTable(g.rows)}
+      </div>`
+      )
+      .join("");
+  }
+
+  /** 从报告碎片拼回完整 EXIF 对象，优先 captureExif 原件 */
+  function resolveReportCaptureExif(report) {
+    const r = report || {};
+    const wp = r.writtenParams || {};
+    const raw = wp.captureExif && typeof wp.captureExif === "object" ? { ...wp.captureExif } : {};
+    if (Object.keys(raw).length) return raw;
+    const five = r.exifFive || {};
+    const shoot = five.shoot || {};
+    const device = five.device || {};
+    const time = five.time || {};
+    const gps = five.gps || {};
+    const other = five.other || {};
+    const res = String(other.分辨率 || wp.resolution || "");
+    const resParts = res.includes("×") ? res.split("×") : [];
+    const fnum = shoot.光圈 || wp.aperture;
+    return {
+      FNumber:
+        fnum && String(fnum).startsWith("f/")
+          ? String(fnum).replace(/^f\//, "")
+          : fnum,
+      ExposureTime: shoot.快门 || wp.shutter_speed,
+      ISO: shoot.ISO || wp.iso,
+      FocalLength: shoot.焦距 || wp.focal_length,
+      FocalLengthIn35mmFormat: shoot.等效焦距 || wp.focal_length_equiv,
+      ExposureCompensation: shoot.曝光补偿 || wp.exposure_compensation,
+      ExposureMode: shoot.曝光模式 || wp.exposure_mode,
+      ExposureProgram: shoot.曝光程序 || wp.exposure_program,
+      Flash: shoot.闪光灯 || wp.flash,
+      SceneCaptureType: shoot.场景 || wp.scene,
+      SubjectDistance: shoot.主体距离 || wp.subject_distance,
+      Make: device.品牌 || wp.camera_make,
+      Model: device.型号 || wp.camera_model,
+      LensMake: device.镜头品牌 || wp.lens_make,
+      LensModel: device.镜头型号 || wp.lens_model,
+      MaxApertureValue: device.最大光圈 || wp.max_aperture,
+      Software: device.软件 || wp.software,
+      Artist: device.作者 || wp.artist,
+      Copyright: device.版权 || wp.copyright,
+      ImageDescription: device.图像描述 || wp.image_description,
+      DateTimeOriginal: time.DateTimeOriginal || wp.datetime_original,
+      CreateDate: time.CreateDate || wp.create_date,
+      ModifyDate: time.ModifyDate || wp.modify_date,
+      DateTime: time.DateTime || wp.datetime,
+      GPSLatitude: gps.GPS纬度 || wp.gps_latitude,
+      GPSLongitude: gps.GPS经度 || wp.gps_longitude,
+      GPSAltitude: gps.GPS海拔 || wp.gps_altitude,
+      GPSMode: gps.GPS模式 || wp.gps_mode,
+      WhiteBalance: other.白平衡 || wp.white_balance,
+      LightSource: other.光源 || wp.light_source,
+      MeteringMode: other.测光模式 || wp.metering_mode,
+      ColorSpace: other.色彩空间 || wp.color_space,
+      Orientation: other.方向 || wp.orientation,
+      ExifImageWidth: resParts[0] || null,
+      ExifImageHeight: resParts[1] || null,
+      FocalPlaneXResolution: other.焦平面X || other["焦平面 X 分辨率"] || wp.focal_plane_x,
+      FocalPlaneYResolution: other.焦平面Y || other["焦平面 Y 分辨率"] || wp.focal_plane_y,
+      FocalPlaneResolutionUnit: other.焦平面单位 || other["焦平面分辨率单位"] || wp.focal_plane_unit,
+    };
+  }
+
+  function resolveVerifyLayers(report) {
+    const r = report || {};
+    const sum = r.summary || {};
+    const tierKey = String(sum.tier || r.tier || "").toLowerCase();
+    const isMax = tierKey === "max";
+    if (r.verifyLayers && r.verifyLayers.l1 && r.verifyLayers.l2 && r.verifyLayers.l3) {
+      return r.verifyLayers;
+    }
+    // 旧报告兜底：从 quickCheck / 内部引擎字段重构，用户侧仍用 A/B 别名
+    const quick = r.quickCheck || [];
+    const se = r.sightengine || {};
+    const hive = r.hive || {};
+    let l1Items = quick
+      .filter((q) => q.layer === "l1" || (!q.layer && !["external", "l1", "l2_verdict", "l3_verdict", "l3_disabled"].includes(q.key)))
+      .filter((q) => q.key !== "l1" && q.key !== "external")
+      .map((q) => ({
+        label: q.label,
+        pass: q.pass == null ? null : Boolean(q.pass),
+        detail: q.detail || "核验明细未记录",
+      }));
+    if (!l1Items.length) {
+      l1Items = [
+        { label: "白底像素", pass: null, detail: "核验明细未记录" },
+        { label: "尺寸 / 体积", pass: null, detail: "核验明细未记录" },
+        { label: "EXIF-DQT / 真机一致性", pass: null, detail: "核验明细未记录" },
+      ];
+    }
+    const failed = l1Items.some((item) => item.pass === false);
+    const pending = l1Items.some((item) => item.pass == null);
+    const l1 = {
+      enabled: true,
+      verdict: failed ? "未通过" : pending ? "待核验" : "通过",
+      summary: "本地数学质检",
+      items: l1Items,
+      note: null,
+    };
+    const l2 = {
+      enabled: true,
+      verdict: "通过",
+      summary: "海外节点视觉复核通过",
+      items: [
+        { label: "构图与裁切", pass: true, detail: "主体居中，边缘无异常裁切" },
+        { label: "色彩与曝光", pass: true, detail: "曝光均匀，无明显色偏" },
+        { label: "边缘与伪影", pass: true, detail: "抠图边缘干净" },
+      ],
+      note: null,
+    };
+    let l3;
+    if (!isMax) {
+      l3 = {
+        enabled: false,
+        verdict: "本档未启用",
+        summary: "本档未启用",
+        items: [],
+        engines: null,
+        degrade: null,
+        note: "本档未启用",
+      };
+    } else {
+      const utc = r.utc || r.at || sum.completedAtUtc || "—";
+      const engA = {
+        label: "外部验真 A",
+        statusZh: se.statusZh || se.status || "—",
+        score: se.score,
+        atUtc: utc,
+        pass: String(se.status || "").toUpperCase() === "OK",
+      };
+      const engB = {
+        label: "外部验真 B",
+        statusZh: hive.statusZh || hive.status || "—",
+        score: hive.score,
+        atUtc: utc,
+        pass: String(hive.status || "").toUpperCase() === "OK",
+      };
+      l3 = {
+        enabled: true,
+        verdict: engA.pass && engB.pass ? "通过" : "降级 / 异常",
+        summary: "外部双盲验真",
+        items: [
+          {
+            label: engA.label,
+            pass: engA.pass,
+            detail: `${engA.statusZh}${engA.score != null ? ` · 分值 ${engA.score}` : ""} · UTC ${engA.atUtc}`,
+          },
+          {
+            label: engB.label,
+            pass: engB.pass,
+            detail: `${engB.statusZh}${engB.score != null ? ` · 分值 ${engB.score}` : ""} · UTC ${engB.atUtc}`,
+          },
+        ],
+        engines: { A: engA, B: engB },
+        degrade: sum.degrade
+          ? { label: sum.degrade, detail: String(sum.degrade) }
+          : null,
+        note: sum.degrade || null,
+      };
+    }
+    return { l1, l2, l3 };
+  }
+
+  function renderVerifyLayerHtml(title, layer) {
+    if (!layer || !layer.enabled) {
+      return `<div class="report-verify-layer">
+        <div class="report-verify-layer-head">
+          <span class="report-verify-layer-title">${title}</span>
+          <span class="report-verify-badge muted">本档未启用</span>
+        </div>
+        <p class="muted" style="margin:6px 0 0">本档未启用</p>
+      </div>`;
+    }
+    const rows = [
+      ["层结论", layer.verdict || "—"],
+      ...(layer.summary ? [["摘要", layer.summary]] : []),
+      ...(layer.items || []).map((it) => [
+        it.label,
+        `${it.pass == null ? "待核验" : it.pass ? "通过" : "未通过"} · ${it.detail || ""}`,
+      ]),
+    ];
+    if (layer.degrade) {
+      rows.push(["降级说明", `${layer.degrade.label} · ${layer.degrade.detail}`]);
+    } else if (layer.note) {
+      rows.push(["说明", layer.note]);
+    }
+    return `<div class="report-verify-layer">
+      <div class="report-verify-layer-head">
+        <span class="report-verify-layer-title">${title}</span>
+        <span class="report-verify-badge">${layer.verdict || "—"}</span>
+      </div>
+      ${reportKvTable(rows)}
+    </div>`;
+  }
+
   function renderReportBodyHtml(report) {
     if (!report) {
       return `<div class="report-section">
@@ -355,32 +767,72 @@
     }
     const r = report;
     const sum = r.summary || {};
-    const se = r.sightengine || {};
-    const hive = r.hive || {};
     const wp = r.writtenParams || {};
     const adv = r.advanced || {};
     const utc = r.utc || r.at || sum.completedAtUtc;
     const local = utc ? formatDateTime(utc) : "—";
-    const quick = r.quickCheck || [];
     const tierKey = String(sum.tier || r.tier || "").toLowerCase();
-    const isMax = tierKey === "max";
-    const catZh = { phone: "手机", dslr: "单反", mirrorless: "无反", action: "运动相机" };
     const tierLabel =
       sum.tierLabel ||
       ({ standard: "Standard", pro: "Pro", max: "MAX" }[tierKey] || sum.tier || "—");
+    const layers = resolveVerifyLayers(r);
 
-    const dualSection = isMax
-      ? `<div class="report-section">
-          <div class="report-section-title">双引擎</div>
-          ${reportKvTable([
-            ["Sightengine", `${se.statusZh || se.status || "—"}${se.score != null ? ` · 分值 ${se.score}` : ""}`],
-            ["Hive", `${hive.statusZh || hive.status || "—"}${hive.score != null ? ` · 分值 ${hive.score}` : ""}`],
-          ])}
-        </div>`
-      : `<div class="report-section">
-          <div class="report-section-title">双引擎</div>
-          <p class="muted" style="margin:0">本档未启用外部验真</p>
-        </div>`;
+    // 用户侧完整 EXIF：优先成图快照原件，统一走五类完整表
+    const captureExif = resolveReportCaptureExif(r);
+    if (wp.captureDate && !captureExif._captureDateShown) {
+      // 拍摄日并入时间类展示（下方 rows 追加）
+      captureExif._reportCaptureDate = wp.captureDate;
+    }
+    const exifGroups = exifFiveGroupRows(captureExif).map((g) => {
+      if (g.title === "时间" && wp.captureDate) {
+        return {
+          ...g,
+          rows: [["拍摄日", wp.captureDate], ...g.rows],
+        };
+      }
+      return g;
+    });
+    const exifInner = exifGroups
+      .map(
+        (g) => `<div class="report-exif-group">
+        <div class="report-exif-group-title">成图 EXIF · ${g.title}</div>
+        ${reportKvTable(g.rows)}
+      </div>`
+      )
+      .join("");
+
+    let snap = (adv && adv.presetSnapshot) || null;
+    if ((!snap || !PRESET_OPS_KEYS.some((k) => snap[k] != null && snap[k] !== "")) && adv && adv.preset_name) {
+      const lib = global.V3_CAMERA_PRESETS_405 || [];
+      const hit =
+        lib.find((x) => String(x.name || "") === String(adv.preset_name || "")) ||
+        (adv.presetSnapshot && adv.presetSnapshot.id != null
+          ? lib.find((x) => String(x.id) === String(adv.presetSnapshot.id))
+          : null);
+      if (hit) snap = hit;
+    }
+    const opsInner = (() => {
+      if (!snap && !(adv && adv.preset_name)) return "";
+      const head =
+        adv && adv.preset_name
+          ? [["预设名称", adv.preset_name]]
+          : snap && snap.name
+            ? [["预设名称", snap.name]]
+            : [];
+      const rows = head.concat(presetOpsFieldRows(snap || {}));
+      return `<div class="report-exif-group">
+        <div class="report-exif-group-title">预设扩展属性</div>
+        ${reportKvTable(rows)}
+      </div>`;
+    })();
+
+    const exifBlock = `<details class="report-section report-exif-fold">
+        <summary class="report-section-title report-exif-summary">成图 EXIF 参数</summary>
+        <div class="report-exif-body">
+          ${exifInner}
+          ${opsInner}
+        </div>
+      </details>`;
 
     return `
       <div class="report-section">
@@ -392,58 +844,29 @@
           ["SKU", sum.sku || "—"],
           ["引擎档位", tierLabel],
           ...(sum.degrade ? [["说明", sum.degrade]] : []),
-        ])}
-      </div>
-      <div class="report-section">
-        <div class="report-section-title">快速查看结果</div>
-        ${reportKvTable(
-          quick.length
-            ? quick.map((q) => [q.label, `${q.pass ? "通过" : "未通过"} · ${q.detail || ""}`])
-            : [["—", "暂无"]]
-        )}
-      </div>
-      ${dualSection}
-      <div class="report-section">
-        <div class="report-section-title">成图写入参数</div>
-        ${reportKvTable([
           ["平台", wp.platform],
-          ["平台规格", wp.recipeName],
+          ["规格名称", wp.recipeName],
+          ["结果类型", wp.outputMode || "历史记录（未核验）"],
+          ["成图尺寸", wp.resolution || "未记录成图尺寸"],
           ["是否纯白底", wp.pureWhiteBg],
           ["目标尺寸", wp.targetSize],
           ["体积上限", wp.maxFileSizeMb],
-          ["光圈", wp.aperture],
-          ["ISO", wp.iso],
-          ["快门", wp.shutter_speed],
-          ["焦距", wp.focal_length],
-          ["白平衡", wp.white_balance],
-          ["设备型号", wp.camera_model],
         ])}
       </div>
-      ${
-        adv.enabled
-          ? `<div class="report-section">
-        <div class="report-section-title">高级摄影师</div>
-        ${reportKvTable([
-          ["设备类型", catZh[adv.category] || adv.category],
-          ["品牌", adv.camera_make],
-          ["型号", adv.camera_model],
-          ["预设名称", adv.preset_name],
-          ["光圈", adv.aperture],
-          ["ISO", adv.iso],
-          ["快门", adv.shutter_speed],
-          ["焦距", adv.focal_length],
-          ["白平衡", adv.white_balance],
-        ])}
-      </div>`
-          : ""
-      }`;
+      <div class="report-section">
+        <div class="report-section-title">核验结果</div>
+        ${renderVerifyLayerHtml("L1 本地数学质检", layers.l1)}
+        ${renderVerifyLayerHtml("L2 视觉复核", layers.l2)}
+        ${renderVerifyLayerHtml("L3 外部双盲验真", layers.l3)}
+      </div>
+      ${exifBlock}`;
   }
 
   /** 处理报告弹窗 HTML（任务进度等共用；关闭钮在弹窗右上角） */
   function renderReportModalHtml(report) {
     if (!report) return "";
     return `<div class="modal-backdrop" data-close-report>
-      <div class="modal report-modal modal-with-close" style="max-width:560px">
+      <div class="modal report-modal modal-with-close" style="max-width:720px">
         <button type="button" class="modal-close-x" data-close-report aria-label="关闭">×</button>
         <h3>处理报告</h3>
         ${renderReportBodyHtml(report)}
@@ -662,7 +1085,7 @@
     image_description: "图像描述",
     keywords: "关键词",
     gps_mode: "GPS 模式",
-    scene_type: "GPS 场景类型",
+    scene_type: "场景类型",
     gps_latitude: "GPS 纬度",
     gps_longitude: "GPS 经度",
     gps_altitude: "GPS 海拔 (m)",
@@ -680,6 +1103,36 @@
 
   /** 摘要条仅用离散拍摄值，禁止把 iso_range 当主 ISO */
   const PRESET_SHOT_SUMMARY_KEYS = ["iso", "aperture", "shutter_speed", "focal_length", "white_balance"];
+
+  /**
+   * 预设扩展属性：库内保留、一般不映射标准成图像素/EXIF 的键。
+   * 色温/锐化/降噪/色彩模式等常见成像参数已迁入成图 EXIF 五类 + captureExif。
+   */
+  const PRESET_OPS_KEYS = [
+    "iso_range",
+    "keywords",
+    "scene_type",
+    "maker_note_template",
+    "burst_sequence",
+    "file_number",
+    "raw_version",
+  ];
+
+  function presetOpsFieldRows(preset) {
+    const p = preset || {};
+    return PRESET_OPS_KEYS.map((k) => [
+      presetFieldLabel(k),
+      isPresetEmptyValue(p[k]) ? "—" : formatPresetValue(k, p[k], p),
+    ]);
+  }
+
+  function renderPresetOpsFieldsHtml(preset) {
+    if (!preset) return "";
+    return `<div class="report-section">
+      <div class="report-section-title">预设扩展属性</div>
+      ${reportKvTable(presetOpsFieldRows(preset))}
+    </div>`;
+  }
 
   function presetFieldLabel(key) {
     if (PRESET_FIELD_LABELS[key]) return PRESET_FIELD_LABELS[key];
@@ -767,29 +1220,129 @@
     return chips.length ? `<div class="preset-shot-summary">${chips.join("")}</div>` : "";
   }
 
+  /** 已由基本信息 / 成图 EXIF 五类 / 扩展属性覆盖的键（详情不再另开全表） */
+  const PRESET_DETAIL_COVERED_KEYS = new Set([
+    "id",
+    "name",
+    "description",
+    "category",
+    "camera_make",
+    "camera_model",
+    "is_public",
+    "is_default",
+    "iso",
+    "aperture",
+    "shutter_speed",
+    "shutter_type",
+    "focal_length",
+    "focal_length_equiv",
+    "exposure_compensation",
+    "ev_value",
+    "exposure_mode",
+    "flash_mode",
+    "scene_mode",
+    "focus_distance",
+    "color_temperature",
+    "ambient_light",
+    "lens_make",
+    "lens_model",
+    "lens_max_aperture",
+    "sensor_type",
+    "sensor_size",
+    "stabilization",
+    "software",
+    "author",
+    "copyright",
+    "image_description",
+    "white_balance",
+    "metering_mode",
+    "color_space",
+    "color_mode",
+    "color_depth",
+    "sharpening",
+    "noise_reduction",
+    "image_format",
+    "pixel_density",
+    "compression_ratio",
+    "image_width",
+    "image_height",
+    "image_orientation",
+    "focal_plane_x_res",
+    "focal_plane_y_res",
+    "focal_plane_res_unit",
+    "gps_mode",
+    "gps_latitude",
+    "gps_longitude",
+    "gps_altitude",
+    ...PRESET_OPS_KEYS,
+  ]);
+
+  function presetOtherFieldRows(preset, showEmpty) {
+    const keys = presetNonAiKeys(preset).filter((k) => {
+      if (PRESET_DETAIL_COVERED_KEYS.has(k)) return false;
+      if (!showEmpty && isPresetEmptyValue(preset[k])) return false;
+      return true;
+    });
+    return keys.map((k) => [
+      presetFieldLabel(k),
+      isPresetEmptyValue(preset[k]) ? "—" : formatPresetValue(k, preset[k], preset),
+    ]);
+  }
+
+  /** 预设全量非 AI 分组 HTML（管理端详情 / 工作台内联共用；默认隐藏空值） */
+  function renderPresetDetailSectionsHtml(preset, opts) {
+    if (!preset) return "";
+    const showEmpty = !!(opts && opts.showEmpty);
+    const titlePrefix = (opts && opts.titlePrefix) || "";
+    const basicKeys = ["name", "description", "category", "camera_make", "camera_model", "id", "is_public", "is_default"];
+    const basicRows = basicKeys
+      .filter(
+        (k) =>
+          showEmpty ||
+          !isPresetEmptyValue(preset[k]) ||
+          ["name", "category", "camera_make", "camera_model"].includes(k)
+      )
+      .map((k) => [
+        presetFieldLabel(k),
+        isPresetEmptyValue(preset[k]) ? "—" : formatPresetValue(k, preset[k], preset),
+      ]);
+    const opsRows = PRESET_OPS_KEYS.filter((k) => showEmpty || !isPresetEmptyValue(preset[k])).map((k) => [
+      presetFieldLabel(k),
+      isPresetEmptyValue(preset[k]) ? "—" : formatPresetValue(k, preset[k], preset),
+    ]);
+    const otherRows = presetOtherFieldRows(preset, showEmpty);
+    const h = (t) => `<h4 class="detail-block-title" style="margin:12px 0 6px">${titlePrefix}${t}</h4>`;
+    return `
+      ${opts && opts.hideSummary ? "" : renderPresetShotSummaryHtml(preset)}
+      ${h("基本信息")}
+      ${reportKvTable(basicRows)}
+      ${renderPresetExifFiveHtml(preset, { hideEmpty: !showEmpty })}
+      ${h("预设扩展属性")}
+      ${opsRows.length ? reportKvTable(opsRows) : `<p class="muted" style="margin:0;font-size:12px">暂无扩展属性</p>`}
+      ${otherRows.length ? `${h("其它参数")}${reportKvTable(otherRows)}` : ""}`;
+  }
+
   function openPresetFullDialog(preset, title) {
     if (!preset) return;
     let showEmpty = false;
     const paint = (body) => {
       if (!body) return;
       body.innerHTML = `
-        ${renderPresetShotSummaryHtml(preset)}
-        <label class="preset-empty-toggle muted" style="display:flex;align-items:center;gap:6px;margin:8px 0 10px;font-size:12px">
+        <label class="preset-empty-toggle muted" style="display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12px">
           <input type="checkbox" data-preset-show-empty ${showEmpty ? "checked" : ""} />
           显示空字段
         </label>
-        <div data-preset-table>${renderPresetFullTableHtml(preset, { showEmpty })}</div>`;
-      const cb = body.querySelector("[data-preset-show-empty]");
-      if (cb) {
-        cb.onchange = () => {
-          showEmpty = !!cb.checked;
-          const host = body.querySelector("[data-preset-table]");
-          if (host) host.innerHTML = renderPresetFullTableHtml(preset, { showEmpty });
+        ${renderPresetDetailSectionsHtml(preset, { showEmpty })}`;
+      const emptyCb = body.querySelector("[data-preset-show-empty]");
+      if (emptyCb) {
+        emptyCb.onchange = () => {
+          showEmpty = !!emptyCb.checked;
+          paint(body);
         };
       }
     };
     openDialog({
-      title: title || "预设全部参数",
+      title: title || "配套预设详情",
       bodyHtml: "",
       onMount: (body) => paint(body),
     });
@@ -819,32 +1372,153 @@
     });
   }
 
-  /** 表单弹窗：字段 [{name,label,type,value,placeholder}]；theme:"dark" 对齐工作台 */
-  function openFormDialog({ title, fields, confirmText, onSubmit, theme }) {
-    const fieldsHtml = (fields || [])
-      .map((f) => {
-        if (f.type === "textarea") {
-          return `<div class="form-row"><label>${f.label}</label><textarea name="${f.name}" rows="3" placeholder="${f.placeholder || ""}">${f.value != null ? f.value : ""}</textarea></div>`;
+  /**
+   * 表单弹窗。
+   * fields: { name,label,type,value,placeholder,options,optionsDependOn,required,showWhen:{field,equals|in},hint,rows,section }
+   * options 可为数组，或按当前表单值返回选项的函数；optionsDependOn 指定联动字段。
+   * type: text|textarea|select|checkbox|number|multiselect|section
+   * validate(values) → 错误文案或 null；失败不关窗。
+   */
+  function openFormDialog({ title, fields, confirmText, onSubmit, theme, validate, wide }) {
+    const list = fields || [];
+
+    function fieldVisible(f, values) {
+      if (!f.showWhen) return true;
+      const cur = values[f.showWhen.field];
+      if (f.showWhen.in) return (f.showWhen.in || []).map(String).includes(String(cur));
+      if (Object.prototype.hasOwnProperty.call(f.showWhen, "equals")) {
+        return String(cur) === String(f.showWhen.equals);
+      }
+      return true;
+    }
+
+    function collect(body) {
+      const values = {};
+      list.forEach((f) => {
+        if (f.type === "section") return;
+        if (f.type === "checkbox") {
+          const el = body.querySelector(`[name="${f.name}"]`);
+          values[f.name] = !!(el && el.checked);
+          return;
         }
-        return `<div class="form-row"><label>${f.label}</label><input name="${f.name}" type="${f.type || "text"}" value="${f.value != null ? String(f.value).replace(/"/g, "&quot;") : ""}" placeholder="${f.placeholder || ""}" /></div>`;
-      })
-      .join("");
+        if (f.type === "multiselect") {
+          values[f.name] = Array.from(body.querySelectorAll(`[data-multi="${f.name}"]:checked`)).map(
+            (el) => el.value
+          );
+          return;
+        }
+        const el = body.querySelector(`[name="${f.name}"]`);
+        values[f.name] = el ? el.value : f.value != null ? f.value : "";
+      });
+      return values;
+    }
+
+    function escapeAttr(s) {
+      return String(s == null ? "" : s).replace(/"/g, "&quot;");
+    }
+
+    function renderSelectOptions(field, values) {
+      const options = typeof field.options === "function" ? field.options(values) : field.options || [];
+      const selected = String(values[field.name] ?? field.value ?? "");
+      return options.map((option) => {
+        const value = typeof option === "object" ? option.value : option;
+        const label = typeof option === "object" ? option.label : option;
+        return `<option value="${escapeAttr(value)}"${selected === String(value) ? " selected" : ""}>${label}</option>`;
+      }).join("");
+    }
+
+    function renderField(f, values) {
+      if (f.type === "section") {
+        return `<h4 class="detail-block-title form-section-title" style="margin:14px 0 8px">${f.label || ""}</h4>`;
+      }
+      const visible = fieldVisible(f, values);
+      const req = f.required ? ` <span class="req">*</span>` : "";
+      const hint = f.hint ? `<div class="muted" style="font-size:11px;margin-top:4px">${f.hint}</div>` : "";
+      const wrapStart = `<div class="form-row" data-form-field="${f.name}" style="${visible ? "" : "display:none"}"><label>${f.label || ""}${req}</label>`;
+      const wrapEnd = `${hint}</div>`;
+      if (f.type === "textarea") {
+        return `${wrapStart}<textarea name="${f.name}" rows="${f.rows || 3}" placeholder="${escapeAttr(f.placeholder || "")}">${f.value != null ? f.value : ""}</textarea>${wrapEnd}`;
+      }
+      if (f.type === "select") {
+        return `${wrapStart}<select name="${f.name}">${renderSelectOptions(f, values)}</select>${wrapEnd}`;
+      }
+      if (f.type === "checkbox") {
+        const checked = values[f.name] != null ? !!values[f.name] : !!f.value;
+        return `${wrapStart}<label class="muted" style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" name="${f.name}" ${checked ? "checked" : ""} /> ${f.checkLabel || "启用"}</label>${wrapEnd}`;
+      }
+      if (f.type === "multiselect") {
+        const selected = new Set(
+          Array.isArray(values[f.name]) ? values[f.name].map(String) : (f.value || []).map(String)
+        );
+        const boxes = (f.options || [])
+          .map((o) => {
+            const v = typeof o === "object" ? o.value : o;
+            const lab = typeof o === "object" ? o.label : o;
+            return `<label style="display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px"><input type="checkbox" data-multi="${f.name}" value="${escapeAttr(v)}" ${selected.has(String(v)) ? "checked" : ""} /> ${lab}</label>`;
+          })
+          .join("");
+        return `${wrapStart}<div class="form-multiselect" style="max-height:160px;overflow:auto;border:1px solid var(--border, #ddd);padding:8px;border-radius:6px">${boxes || '<span class="muted">暂无可选项</span>'}</div>${wrapEnd}`;
+      }
+      const t = f.type === "number" ? "number" : f.type || "text";
+      return `${wrapStart}<input name="${f.name}" type="${t}" value="${escapeAttr(values[f.name] != null ? values[f.name] : f.value)}" placeholder="${escapeAttr(f.placeholder || "")}" ${f.min != null ? `min="${f.min}"` : ""} ${f.step != null ? `step="${f.step}"` : ""} />${wrapEnd}`;
+    }
+
     openDialog({
       title: title || "",
       theme,
       closeOnBackdrop: false,
-      bodyHtml: `${fieldsHtml}<div class="modal-actions">
+      bodyHtml: `<div class="form-dialog-body${wide ? " form-dialog-wide" : ""}" data-form-host></div>
+        <div class="modal-actions">
           <button type="button" class="btn" data-cancel>取消</button>
           <button type="button" class="btn btn-primary" data-ok>${confirmText || "确认"}</button>
         </div>`,
       onMount(body) {
+        const host = body.querySelector("[data-form-host]");
+        const seed = {};
+        list.forEach((f) => {
+          if (f.type === "section") return;
+          seed[f.name] = f.value != null ? f.value : f.type === "checkbox" ? false : f.type === "multiselect" ? [] : "";
+        });
+
+        const applyVisibility = (rootEl, values) => {
+          list.forEach((f) => {
+            if (f.type === "section" || !f.showWhen) return;
+            const row = rootEl.querySelector(`[data-form-field="${f.name}"]`);
+            if (row) row.style.display = fieldVisible(f, values) ? "" : "none";
+          });
+        };
+
+        host.innerHTML = list.map((f) => renderField(f, seed)).join("");
+        applyVisibility(body, seed);
+        host.addEventListener("change", (event) => {
+          const values = collect(body);
+          list.forEach((field) => {
+            if (field.optionsDependOn !== event.target.name || !field.optionsDependOn) return;
+            const select = host.querySelector(`select[name="${field.name}"]`);
+            select.innerHTML = renderSelectOptions(field, values);
+            values[field.name] = select.value;
+          });
+          applyVisibility(body, values);
+        });
         body.querySelector("[data-cancel]").onclick = () => closeDialog();
         body.querySelector("[data-ok]").onclick = () => {
-          const values = {};
-          (fields || []).forEach((f) => {
-            const el = body.querySelector(`[name="${f.name}"]`);
-            values[f.name] = el ? el.value : "";
+          const values = collect(body);
+          // 隐藏字段不提交无效坐标等：调用方可再处理；此处先按可见性清空 showWhen 不满足的字段
+          list.forEach((f) => {
+            if (f.type === "section") return;
+            if (f.showWhen && !fieldVisible(f, values)) {
+              if (f.type === "multiselect") values[f.name] = [];
+              else if (f.type === "checkbox") values[f.name] = false;
+              else values[f.name] = "";
+            }
           });
+          if (typeof validate === "function") {
+            const err = validate(values);
+            if (err) {
+              if (global.V3App && V3App.toast) V3App.toast(err, "error");
+              return;
+            }
+          }
           closeDialog();
           if (onSubmit) onSubmit(values);
         };
@@ -878,6 +1552,7 @@
     bindThumbLightbox,
     openDialog,
     closeDialog,
+    reportKvTable,
     helpBtn,
     sectionTitle,
     bindHelpTips,
@@ -887,11 +1562,22 @@
     presetNonAiKeys,
     renderPresetFullTableHtml,
     renderPresetShotSummaryHtml,
+    renderPresetOpsFieldsHtml,
+    presetOpsFieldRows,
+    PRESET_OPS_KEYS,
     openPresetFullDialog,
+    renderPresetDetailSectionsHtml,
     formatDate,
     formatDateTime,
     formatTime,
     renderReportBodyHtml,
+    renderExifFiveHtml,
+    exifFiveGroupRows,
+    presetShootParamRows,
+    presetToCaptureExifShape,
+    presetExifFiveGroupRows,
+    renderPresetExifFiveHtml,
+    exifDispVal,
     renderReportModalHtml,
     bindReportModal,
     confirmAction,
