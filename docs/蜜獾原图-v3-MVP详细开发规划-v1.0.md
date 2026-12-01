@@ -42,7 +42,7 @@ mvp_definition: "PRD §18.1 垂直切片 = R1 = M0(2026-12-03) + M1(2026-12-30)"
 **出口**：前置五项完成前，不宣称「已开 MVP 开发」。Day0 勾选须有证据且经 Owner 验收后方可 `[x]`。
 - Issue #112：隔离测试子进程配置已复跑后端 SQLite 基线（见 `docs/review-artifacts/issue-112/`）；**不**自动勾选 Day0，MVP-0.3 仍 BLOCKED。
 - Issue #114：开发机 pnpm 9.15.9 / psql client 已核验；同级 `../生产物料/` 仍缺失；前端 `pnpm test` 存量 2 fail（见 `docs/review-artifacts/issue-114/`）。**不勾选** MVP-0.3 完成。
-- Issue #116 / PR #117：Owner 已裁定受限方案 A（用户专用目录并行官方 Node v22.22.1 + 仅改 `scripts.test`/`test:routing` 加 `--experimental-strip-types`）；开发机与 CI C 前端已跑通。当前 **RepairRound 1/3** 补最终 tip / frozen / 探针与台账证据。**不勾选** MVP-0.3；同级 `../生产物料/` 与环境意图缺口仍在；业务未开工；**正式业务代码改动前必须先暂停并报告管理员**。
+- Issue #116 / PR #117：Owner 已裁定受限方案 A（用户专用目录并行官方 Node v22.22.1 + 仅改 `scripts.test`/`test:routing` 加 `--experimental-strip-types`）；开发机与 CI C 前端已跑通。当前 **RepairRound 2/3**（测试/探针/Owner 原文已闭环；仅过程时间纠错）。**不勾选** MVP-0.3；同级 `../生产物料/` 与环境意图缺口仍在；业务未开工；**正式业务代码改动前必须先暂停并报告管理员**。
 
 
 
