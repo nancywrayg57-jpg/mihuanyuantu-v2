@@ -158,10 +158,19 @@ test('unmeasured real file size is pending, never a fabricated successful measur
   const report = f.store.getReport(task.reportId);
   const check = report.verifyLayers.l1.items.find((item) => item.label === '尺寸 / 体积');
   assert.equal(check.pass, null);
-  assert.match(check.detail, /800×800.*尺寸匹配.*体积未测量.*3 MB/);
+  assert.match(check.detail, /800×800.*尺寸匹配.*文件体积尚未核验.*3 MB/);
+  assert.equal(report.verifyLayers.l1.summary, '尺寸 / 体积存在未核验项');
   assert.equal(report.verifyLayers.l1.verdict, '待核验');
   assert.equal(report.json.核验结果.L1_本地数学质检.明细[1].结果, '待核验');
-  assert.match(report.pdfText, /尺寸 \/ 体积：待核验/);
+  assert.equal(report.json.核验结果.L1_本地数学质检.明细[1].说明, check.detail);
+  assert.match(report.pdfText, /尺寸 \/ 体积：待核验.*文件体积尚未核验/);
+  assert.equal(report.writtenParams.outputSimulated, true);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui-helpers.js'), 'utf8'), f.context);
+  const html = f.context.V3UI.renderReportBodyHtml(report);
+  assert.match(html, /文件体积尚未核验/);
+  for (const presentation of [html, report.pdfText, JSON.stringify(report.json)]) {
+    assert.doesNotMatch(presentation, /原型模拟|模拟成图|原型不冒充/);
+  }
   assert.equal(task.lamps.find((lamp) => lamp.key === 'size').status, 'warn');
   assert.equal(task.lamps.find((lamp) => lamp.key === 'l1').status, 'warn');
   assert.equal(task.lamps.find((lamp) => lamp.key === 'l1').detail, report.verifyLayers.l1.verdict);
@@ -250,9 +259,40 @@ test('cached reports repair stale sidebar lamps without replacing the report', (
   const b = f.create();
   const task = f.complete(b);
   const report = f.store.getReport(task.reportId);
+  const identity = [report.id, report.at, report.summary.completedAtUtc];
+  const previousSummary = '尺寸 / 体积存在未核验项；原型不冒充真实成图检测';
+  const previousDetail = '800×800（模拟成图）；目标 800×800；尺寸匹配；实际文件体积未测量（上限 3 MB）';
+  const size = report.verifyLayers.l1.items[1];
+  const l1 = report.json.核验结果.L1_本地数学质检;
+  const previousPdfText = report.pdfText
+    .replace(report.verifyLayers.l1.summary, previousSummary)
+    .replace(size.detail, previousDetail)
+    .replace('结果类型：成图记录', '结果类型：原型模拟');
+  report.verifyLayers.l1.summary = l1.摘要 = previousSummary;
+  size.detail = l1.明细[1].说明 = previousDetail;
+  report.quickCheck[1].detail = previousDetail;
+  report.writtenParams.outputMode = report.json.成图写入参数.结果类型 = '原型模拟';
+  delete report.writtenParams.outputSimulated;
+  report.pdfText = previousPdfText;
   task.lamps = [{ key: 'l1', status: 'ok', detail: '通过' }, { key: 'size', status: 'ok', detail: '< 3 MB' }];
   assert.equal(f.store.ensureTaskReport(task, b), report);
+  assert.deepEqual([report.id, report.at, report.summary.completedAtUtc], identity);
+  assert.equal(size.pass, null);
+  assert.equal(size.detail, report.quickCheck[1].detail);
+  assert.equal(size.detail, l1.明细[1].说明);
+  assert.equal(report.writtenParams.outputSimulated, true);
+  assert.equal(report.json.成图写入参数.结果类型, '成图记录');
+  assert.match(report.pdfText, /文件体积尚未核验/);
+  assert.doesNotMatch(JSON.stringify(report), /原型模拟|模拟成图|原型不冒充/);
   assert.equal(task.lamps.find((lamp) => lamp.key === 'l1').status, 'warn');
   assert.equal(task.lamps.find((lamp) => lamp.key === 'l1').detail, '待核验');
   assert.equal(task.lamps.find((lamp) => lamp.key === 'size').status, 'warn');
+});
+
+test('older reports with no L1 measurements show pending details in the HTML report', () => {
+  const f = fixture();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui-helpers.js'), 'utf8'), f.context);
+  const html = f.context.V3UI.renderReportBodyHtml({ tier: 'standard' });
+  assert.match(html, /待核验 · 核验明细未记录/);
+  assert.doesNotMatch(html, /演示数据/);
 });

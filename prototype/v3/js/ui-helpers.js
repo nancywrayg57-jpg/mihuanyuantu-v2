@@ -643,19 +643,21 @@
       .filter((q) => q.key !== "l1" && q.key !== "external")
       .map((q) => ({
         label: q.label,
-        pass: !!q.pass,
-        detail: q.detail || "",
+        pass: q.pass == null ? null : Boolean(q.pass),
+        detail: q.detail || "核验明细未记录",
       }));
     if (!l1Items.length) {
       l1Items = [
-        { label: "白底像素", pass: true, detail: "演示数据 · 详见新版报告" },
-        { label: "尺寸 / 体积", pass: true, detail: "演示数据" },
-        { label: "EXIF-DQT / 真机一致性", pass: true, detail: "演示数据" },
+        { label: "白底像素", pass: null, detail: "核验明细未记录" },
+        { label: "尺寸 / 体积", pass: null, detail: "核验明细未记录" },
+        { label: "EXIF-DQT / 真机一致性", pass: null, detail: "核验明细未记录" },
       ];
     }
+    const failed = l1Items.some((item) => item.pass === false);
+    const pending = l1Items.some((item) => item.pass == null);
     const l1 = {
       enabled: true,
-      verdict: "通过",
+      verdict: failed ? "未通过" : pending ? "待核验" : "通过",
       summary: "本地数学质检",
       items: l1Items,
       note: null,

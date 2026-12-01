@@ -730,11 +730,11 @@
     const pass = dimensionsMatch === false || exifMatches === false || bytesMatch === false
       ? false
       : dimensionsMatch === true && exifMatches === true && bytesMatch === true ? true : null;
-    const sizeText = hasSize ? `${output.width}×${output.height}${output.simulated ? "（模拟成图）" : ""}` : "成图尺寸未记录";
+    const sizeText = hasSize ? `${output.width}×${output.height}` : "成图尺寸未记录";
     const targetText = target ? `${target.width}×${target.height}` : "规格快照缺失";
     const bytesText = hasBytes
       ? `${(output.byteSize / 1024 / 1024).toFixed(2)} MB`
-      : "实际文件体积未测量";
+      : "文件体积尚未核验";
     return {
       label: "尺寸 / 体积",
       pass,
@@ -997,7 +997,7 @@
     const l1 = {
       enabled: true,
       verdict: sizeCheck.pass === false ? "未通过" : sizeCheck.pass == null ? "待核验" : "通过",
-      summary: sizeCheck.pass === false ? "成图尺寸、EXIF 或体积不符合所选规格" : sizeCheck.pass == null ? "尺寸 / 体积存在未核验项；原型不冒充真实成图检测" : "本地数学质检全部子项通过",
+      summary: sizeCheck.pass === false ? "成图尺寸、EXIF 或体积不符合所选规格" : sizeCheck.pass == null ? "尺寸 / 体积存在未核验项" : "本地数学质检全部子项通过",
       items: l1Items,
       note: tier === "standard" ? "Standard：L1 未通过时可自动免费重做 1 次；仍未通过则退回本张积分。" : null,
     };
@@ -1171,7 +1171,8 @@
       recipeName: recipe.name || "历史规格（未保存快照）",
       recipeId: recipe.id || b.recipeId || null,
       recipeVersion: recipe.version || "未标记",
-      outputMode: output && output.simulated ? "原型模拟" : "历史记录（未核验）",
+      outputMode: output ? "成图记录" : "历史记录（未核验）",
+      outputSimulated: output?.simulated ?? null,
       captureExif: exif,
       pureWhiteBg: recipe.pureWhiteBg === true ? "是" : recipe.pureWhiteBg === false ? "否" : "—",
       targetSize: recipe.targetSize || "—",
@@ -1504,9 +1505,44 @@
     return saveTaskReport(task, { scenario: scenario || "full", tier: "max" }, batch);
   }
 
+  function l1PresentationText(value) {
+    if (typeof value !== "string") return value;
+    return value
+      .replaceAll("；原型不冒充真实成图检测", "")
+      .replaceAll("（模拟成图）", "")
+      .replaceAll("实际文件体积未测量", "文件体积尚未核验");
+  }
+
+  // 已保存的核验数据继续沿用，仅刷新展示和导出文案。
   function getReport(id) {
-    const state = S().getState();
-    return (state.reports || []).find((r) => r.id === id) || null;
+    const report = (S().getState().reports || []).find((r) => r.id === id);
+    if (!report) return null;
+    const l1 = report.verifyLayers?.l1;
+    if (l1) {
+      l1.summary = l1PresentationText(l1.summary);
+      for (const item of l1.items || []) item.detail = l1PresentationText(item.detail);
+    }
+    for (const item of report.quickCheck || []) {
+      if (item.layer === "l1" || item.label === "尺寸 / 体积") item.detail = l1PresentationText(item.detail);
+    }
+    const exported = report.json?.核验结果?.L1_本地数学质检;
+    if (exported) {
+      exported.摘要 = l1PresentationText(exported.摘要);
+      for (const item of exported.明细 || []) item.说明 = l1PresentationText(item.说明);
+    }
+    const written = report.writtenParams;
+    if (written?.outputMode === "原型模拟") {
+      written.outputMode = "成图记录";
+      written.outputSimulated = true;
+    }
+    const exportedOutput = report.json?.成图写入参数;
+    if (exportedOutput?.结果类型 === "原型模拟") exportedOutput.结果类型 = "成图记录";
+    if (typeof report.pdfText === "string") {
+      report.pdfText = report.pdfText
+        .replace(/(【核验结果 · L1 本地数学质检】\n)([\s\S]*?)(?=\n【|$)/, (_, title, block) => title + l1PresentationText(block))
+        .replace(/^结果类型：原型模拟$/m, "结果类型：成图记录");
+    }
+    return report;
   }
 
   function syncTaskReportLamps(task, report) {
