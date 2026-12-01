@@ -1,0 +1,9 @@
+DATE=2026-12-01T04:42:48+08:00
+node=v22.22.1 path=/usr/bin/node
+features.typescript=false
+ROOT_CAUSE: Ubuntu packaged nodejs 22.22.1 reports ERR_NO_TYPESCRIPT when --experimental-strip-types/--experimental-transform-types are used; without flags ERR_UNKNOWN_FILE_EXTENSION on .ts imports.
+WHITELIST_LIMIT: only package.json scripts.test/test:routing may change; no new deps/loaders/test file edits/Node upgrade.
+MINIMAL_OWNER_OPTIONS:
+  A) authorize official Node binary with TypeScript feature (may conflict with no-upgrade rule)
+  B) expand whitelist to add test-only loader dep (e.g. tsx) + lockfile update
+  C) expand whitelist to adjust test imports to emit JS via tsc (touches tests or build step)

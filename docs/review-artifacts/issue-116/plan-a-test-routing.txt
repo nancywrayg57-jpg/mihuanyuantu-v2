@@ -1,0 +1,44 @@
+
+> aojuai-shadcn-frontend@0.0.0 test:routing /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/frontend
+> node --experimental-strip-types --experimental-test-isolation=none --test tests/public-site-routing.test.mjs
+
+TAP version 13
+# Subtest: route ownership matrix covers off, domain, and path modes
+ok 1 - route ownership matrix covers off, domain, and path modes
+  ---
+  duration_ms: 3.7349
+  type: 'test'
+  ...
+# Subtest: locale canonicalization happens only after public ownership
+ok 2 - locale canonicalization happens only after public ownership
+  ---
+  duration_ms: 2.095527
+  type: 'test'
+  ...
+# Subtest: every discovered app page stays with the app in each backstage request context
+ok 3 - every discovered app page stays with the app in each backstage request context
+  ---
+  duration_ms: 42.79819
+  type: 'test'
+  ...
+# Subtest: middleware preserves query strings and public misses use real notFound pages
+ok 4 - middleware preserves query strings and public misses use real notFound pages
+  ---
+  duration_ms: 5.813999
+  type: 'test'
+  ...
+# Subtest: CMS-off robots omits the CMS sitemap without resolving an origin
+ok 5 - CMS-off robots omits the CMS sitemap without resolving an origin
+  ---
+  duration_ms: 3.752076
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191.601663

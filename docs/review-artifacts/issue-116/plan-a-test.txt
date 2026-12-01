@@ -1,0 +1,152 @@
+
+> aojuai-shadcn-frontend@0.0.0 test /home/hbs/hbs-projects/mihuanyuantu-v2/aojuai-main/frontend
+> node --experimental-strip-types --experimental-test-isolation=none --test "tests/*.test.mjs"
+
+TAP version 13
+# Subtest: 内核路径不归任何模块，一律放行
+ok 1 - 内核路径不归任何模块，一律放行
+  ---
+  duration_ms: 2.914004
+  type: 'test'
+  ...
+# Subtest: 未安装的模块路径判为 uninstalled——这是手敲 URL 能进页面的那个洞
+ok 2 - 未安装的模块路径判为 uninstalled——这是手敲 URL 能进页面的那个洞
+  ---
+  duration_ms: 1.297027
+  type: 'test'
+  ...
+# Subtest: 装了但租户关掉，判为 disabled（与未安装区分开）
+ok 3 - 装了但租户关掉，判为 disabled（与未安装区分开）
+  ---
+  duration_ms: 0.333319
+  type: 'test'
+  ...
+# Subtest: 装了且开着就放行；开关缺省视为开
+ok 4 - 装了且开着就放行；开关缺省视为开
+  ---
+  duration_ms: 0.297184
+  type: 'test'
+  ...
+# Subtest: 前缀匹配按路径段边界，不做字符串包含
+ok 5 - 前缀匹配按路径段边界，不做字符串包含
+  ---
+  duration_ms: 0.458101
+  type: 'test'
+  ...
+# Subtest: 查询串、大小写与结尾斜杠不影响判定
+ok 6 - 查询串、大小写与结尾斜杠不影响判定
+  ---
+  duration_ms: 0.29157
+  type: 'test'
+  ...
+# Subtest: `\#/` 后面的 hash 路由才是真路径（与后端 _normalize_prefix_path 同语义）
+ok 7 - `\#/` 后面的 hash 路由才是真路径（与后端 _normalize_prefix_path 同语义）
+  ---
+  duration_ms: 0.436376
+  type: 'test'
+  ...
+# Subtest: 守卫真的挂在 (app) 布局上——只写组件不挂载等于没做
+ok 8 - 守卫真的挂在 (app) 布局上——只写组件不挂载等于没做
+  ---
+  duration_ms: 18.902982
+  type: 'test'
+  ...
+# Subtest: route ownership matrix covers off, domain, and path modes
+ok 9 - route ownership matrix covers off, domain, and path modes
+  ---
+  duration_ms: 2.04755
+  type: 'test'
+  ...
+# Subtest: locale canonicalization happens only after public ownership
+ok 10 - locale canonicalization happens only after public ownership
+  ---
+  duration_ms: 1.762216
+  type: 'test'
+  ...
+# Subtest: every discovered app page stays with the app in each backstage request context
+ok 11 - every discovered app page stays with the app in each backstage request context
+  ---
+  duration_ms: 36.214886
+  type: 'test'
+  ...
+# Subtest: middleware preserves query strings and public misses use real notFound pages
+ok 12 - middleware preserves query strings and public misses use real notFound pages
+  ---
+  duration_ms: 6.425386
+  type: 'test'
+  ...
+# Subtest: CMS-off robots omits the CMS sitemap without resolving an origin
+ok 13 - CMS-off robots omits the CMS sitemap without resolving an origin
+  ---
+  duration_ms: 3.117378
+  type: 'test'
+  ...
+# Subtest: A2 extension maps JPEG/PNG content types
+ok 14 - A2 extension maps JPEG/PNG content types
+  ---
+  duration_ms: 0.409116
+  type: 'test'
+  ...
+# Subtest: A2 collision suffixes use _2/_3 without overwriting first
+ok 15 - A2 collision suffixes use _2/_3 without overwriting first
+  ---
+  duration_ms: 0.413831
+  type: 'test'
+  ...
+# Subtest: A2 TypeScript helper remains the library download source of truth
+ok 16 - A2 TypeScript helper remains the library download source of truth
+  ---
+  duration_ms: 4.525359
+  type: 'test'
+  ...
+# Subtest: W2 precheck flags missing name on JSON objects
+ok 17 - W2 precheck flags missing name on JSON objects
+  ---
+  duration_ms: 0.57925
+  type: 'test'
+  ...
+# Subtest: W2 precheck accepts example JSON
+ok 18 - W2 precheck accepts example JSON
+  ---
+  duration_ms: 0.2666
+  type: 'test'
+  ...
+# Subtest: W2 summarize surfaces failed[] index/message without internal codes
+ok 19 - W2 summarize surfaces failed[] index/message without internal codes
+  ---
+  duration_ms: 0.487424
+  type: 'test'
+  ...
+# Subtest: import page hides JSON example by default and has no textarea placeholder
+ok 20 - import page hides JSON example by default and has no textarea placeholder
+  ---
+  duration_ms: 4.687828
+  type: 'test'
+  ...
+# Subtest: W3-A queue wait copy honest empty and estimated range
+ok 21 - W3-A queue wait copy honest empty and estimated range
+  ---
+  duration_ms: 0.748544
+  type: 'test'
+  ...
+# Subtest: W3-B wait copy divides by process concurrency
+ok 22 - W3-B wait copy divides by process concurrency
+  ---
+  duration_ms: 0.21503
+  type: 'test'
+  ...
+# Subtest: sync gate: TypeScript source still exports W2/W3 helpers
+ok 23 - sync gate: TypeScript source still exports W2/W3 helpers
+  ---
+  duration_ms: 5.913709
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 253.549488
