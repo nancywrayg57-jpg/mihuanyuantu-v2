@@ -1814,6 +1814,9 @@
     const state = S().getState();
     const r = state.recipes.find((x) => x.id === id);
     if (!r) return { ok: false, message: "平台规格不存在" };
+    if (enabled && !S().parseOutputSize(r.targetSize)) {
+      return { ok: false, code: "OUTPUT_SPEC_INVALID", message: "目标尺寸无效，请修正规格后再启用" };
+    }
     r.enabled = !!enabled;
     r.hotUpdatedAt = nowIso();
     pushAdminLedger({
@@ -1869,11 +1872,15 @@
 
   function addRecipe(input = {}) {
     const state = S().getState();
-    ensureAdminShape(state);
     const p = String(input.platform || "").trim().toLowerCase() || "custom";
     const n = String(input.name || "").trim() || `${p} 新规格`;
-    const id = uid("rcp");
     const defaults = recipeDefaultsForPlatform(p);
+    const targetSize = String(input.targetSize ?? defaults.targetSize).trim();
+    if (!S().parseOutputSize(targetSize)) {
+      return { ok: false, code: "OUTPUT_SPEC_INVALID", message: "目标尺寸须填写为宽×高，且宽高均为正整数（例如 2000×2000）" };
+    }
+    ensureAdminShape(state);
+    const id = uid("rcp");
     const enabled = input.enabled === true || input.enabled === "true" || input.enabled === 1;
     const allowed = Array.isArray(input.allowedDeviceIds)
       ? input.allowedDeviceIds.map(String)
@@ -1897,7 +1904,7 @@
               input.pureWhiteBg === "no"
             ? false
             : !!defaults.pureWhiteBg,
-      targetSize: String(input.targetSize != null ? input.targetSize : defaults.targetSize || "").trim() || defaults.targetSize,
+      targetSize,
       maxFileSizeMb:
         input.maxFileSizeMb != null && input.maxFileSizeMb !== ""
           ? Number(input.maxFileSizeMb)

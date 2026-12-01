@@ -289,7 +289,7 @@
     if (fromPreset) return { source: "preset", raw: String(fromPreset) };
     const sample = (device && device.sample_exif) || {};
     const fromSample = pickExifVal(sample.DateTimeOriginal, sample.CreateDate, sample.ModifyDate);
-    if (fromSample) return { source: "sample", raw: String(fromSample) };
+    if (fromSample) return { source: device?.sampleExifSource === "prototype_demo" ? "demo-sample" : "sample", raw: String(fromSample) };
     return { source: null, raw: null };
   }
 
@@ -586,14 +586,12 @@
     if (!item) return { ok: false, message: "双签单不存在" };
     if (item.status !== "PENDING_SECOND") return { ok: false, message: "状态不可确认" };
     if (!session) return { ok: false, message: "未登录" };
+    if (item.action === "UNFREEZE") return { ok: false, message: "请从工单详情解封指定关联对象" };
     if (session.email === item.initiator.email) {
       return { ok: false, code: "ERR_DUAL_SIGN_SAME_ACTOR", message: "发起人不能确认自己的申请，请更换账号复核" };
     }
-    if (session.role !== "rp_admin" && !(item.action === "UNFREEZE" && session.role === "rp_order_support" && item.initiator.role === "rp_admin")) {
-      // confirmer: prefer admin; allow support+admin mix either order
-      if (!(session.role === "rp_admin" || session.role === "rp_order_support")) {
-        return { ok: false, message: "当前角色不能作为双签确认人" };
-      }
+    if (!["rp_admin", "rp_order_support"].includes(session.role)) {
+      return { ok: false, message: "当前角色不能作为双签确认人" };
     }
     // over 500 requires admin as confirmer
     if (item.threshold === "DUAL_REQUIRED_OVER_500" && session.role !== "rp_admin") {
@@ -605,21 +603,7 @@
     item.confirmedAt = nowIso();
 
     let effect = null;
-    if (item.action === "UNFREEZE") {
-      state.orders.forEach((o) => {
-        if (o.status === "FROZEN_DISPUTE") o.status = "SANDBOX_PAID";
-      });
-      if (typeof S().unfreezeSubscriptionFromAppeal === "function") {
-        S().unfreezeSubscriptionFromAppeal();
-      } else if (state.subscription && state.subscription.status === "FROZEN_DISPUTE") {
-        state.subscription.status = "ACTIVE";
-      }
-      if (item.payload.appealId) {
-        const a = (state.appeals || []).find((x) => x.id === item.payload.appealId);
-        if (a) a.status = "RESOLVED_UNFROZEN";
-      }
-      effect = "UNFROZEN";
-    } else if (item.action === "CREDIT_ADJUST") {
+    if (item.action === "CREDIT_ADJUST") {
       const n = Number(item.payload.amount) || 0;
       state.credits.elastic_permanent = Math.max(0, (state.credits.elastic_permanent || 0) + n);
       if (!state.ledger) state.ledger = [];
@@ -777,12 +761,13 @@
     }
 
     const recipe = state.ui.recipe;
-    const recipeRow =
-      (recipe &&
-        recipe.recipeId &&
-        (state.recipes || []).find((r) => r.id === recipe.recipeId)) ||
-      (state.recipes || []).find((r) => r.platform === recipe.platform && r.enabled !== false) ||
-      (state.recipes || []).find((r) => r.platform === recipe.platform);
+    const recipes = state.recipes || [];
+    const recipeRow = recipe?.recipeId
+      ? recipes.find((row) => row.id === recipe.recipeId && row.enabled !== false)
+      : recipes.find((row) => row.platform === recipe?.platform && row.enabled !== false);
+    if (!recipeRow) {
+      return { ok: false, code: "RECIPE_UNAVAILABLE", message: "所选平台规格已停用或不存在，请重新选择" };
+    }
     const allowed = recipeRow && S().listAllowedDevicesForRecipe
       ? S().listAllowedDevicesForRecipe(recipeRow.id)
       : [];

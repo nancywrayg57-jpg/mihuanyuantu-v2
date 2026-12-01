@@ -160,7 +160,7 @@
                         <td>${V3UI.formatDateTime(l.at)}</td>
                         <td><span class="pill ${l.level === "WARN" ? "pill-warn" : "pill-muted"}">${l.level}</span></td>
                         <td>${l.actor || "—"}</td>
-                        <td>${l.message || "—"}</td>
+                        <td>${V3UI.ticketEscape(l.message || "—")}</td>
                       </tr>`
                     )
                     .join("")

@@ -170,14 +170,11 @@
   function currentRecipeRow(state) {
     const ui = state.ui.recipe || {};
     if (ui.recipeId) {
-      const byId = (state.recipes || []).find((r) => r.id === ui.recipeId);
-      if (byId) return byId;
+      return (state.recipes || []).find((r) => r.id === ui.recipeId && r.enabled !== false) || null;
     }
     const plat = ui.platform;
     return (
-      (state.recipes || []).find((r) => r.platform === plat && r.enabled !== false) ||
-      (state.recipes || []).find((r) => r.platform === plat) ||
-      null
+      (state.recipes || []).find((r) => r.platform === plat && r.enabled !== false) || null
     );
   }
 
@@ -988,8 +985,8 @@
         const cur = Number(st.ui.workflowStep);
         const base = Number.isFinite(cur) ? cur : 0;
         if (base === 1) {
-          if (!(st.ui.recipe && st.ui.recipe.platform)) {
-            V3App.toast("请先选择平台规格", "error");
+          if (!currentRecipeRow(st)) {
+            V3App.toast("请选择启用的平台规格", "error");
             return;
           }
         }

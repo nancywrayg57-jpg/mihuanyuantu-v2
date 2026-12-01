@@ -13,16 +13,21 @@
   const transitions = { ACCEPT: "IN_REVIEW", REPLY: "IN_REVIEW", RESOLVE: "CORRECTED", REJECT: "REJECTED", UNFREEZE: "RESOLVED_UNFROZEN", UNLOCK_IMAGE: "CORRECTED", CREDIT_ADJUST: "CORRECTED" };
   const open = new Set(["OPEN", "IN_REVIEW"]);
   const fail = (message, code = "VALIDATION_ERROR") => ({ ok: false, code, message });
+  const storageConflict = () => fail("其他标签页已保存更新，请刷新页面后再处理工单", "TICKET_STORAGE_CONFLICT");
   const uid = () => global.V3Ids.make("APL");
   const now = () => new Date().toISOString();
   function snapshot(state) {
-    const keys = ["appeals", "tenants", "orders", "assets", "ticketDemoTargets", "credits", "ledger", "adminLedger", "audit", "systemLogs"];
+    const keys = ["appeals", "tenants", "orders", "assets", "ticketDemoTargets", "credits", "subscription", "ledger", "adminLedger", "audit", "systemLogs"];
     const saved = Object.fromEntries(keys.map((key) => [key, state[key] == null ? state[key] : JSON.parse(JSON.stringify(state[key]))]));
     return () => { for (const key of keys) state[key] = saved[key]; };
   }
   function commit(rollback) {
-    try { Store.emit(); return { ok: true }; }
-    catch { rollback(); return fail("本地保存失败，请释放浏览器存储空间后重试", "TICKET_SAVE_FAILED"); }
+    try { Store.emit({ requireCurrent: true }); return { ok: true }; }
+    catch (error) {
+      rollback();
+      if (error.code === "STORAGE_CONFLICT") return storageConflict();
+      return fail("本地保存失败，请释放浏览器存储空间后重试", "TICKET_SAVE_FAILED");
+    }
   }
 
   function ensureDemoTargets(state) {
@@ -63,11 +68,35 @@
     return matches.length === 1 ? matches[0] : null;
   }
 
+  function primaryTenant(state) {
+    const email = Store.DEMO_ACCOUNT?.email;
+    const matches = email ? state.tenants.filter((tenant) => tenant.ownerEmail === email) : [];
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  function listMerchantLedger() {
+    const state = shape();
+    const tenant = ownTenant(state);
+    if (state.session?.role !== "rp_merchant" || !tenant) return [];
+    const primary = primaryTenant(state)?.id === tenant.id;
+    const legacy = (state.ledger || []).filter((entry) =>
+      entry.tenantId === tenant.id || (primary && !entry.tenantId && !entry.ticketId)
+    );
+    const ids = new Set(legacy.map((entry) => entry.id));
+    const adjustments = (state.adminLedger || []).filter((entry) =>
+      entry.ticketId && entry.tenantId === tenant.id && !ids.has(entry.id)
+    );
+    return [...adjustments, ...legacy].sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  }
+
   function canRead(state, ticket) {
     const session = state.session || {};
     if (staff.includes(session.role)) return session.totpBound && session.totpVerified;
     const tenant = ownTenant(state);
-    return session.role === "rp_merchant" && tenant && ticket.tenantId === tenant.id && ticket.submitterEmail === session.email;
+    if (session.role !== "rp_merchant" || !tenant || ticket.tenantId !== tenant.id) return false;
+    if (ticket.submitterEmail) return ticket.submitterEmail === session.email;
+    return ticket.type === "UNFREEZE" && Boolean(ticket.relatedOrderId) &&
+      tenant.ownerEmail === session.email && Boolean(ownedLinkedOrder(state, tenant, ticket));
   }
 
   function listMyTickets() {
@@ -90,6 +119,7 @@
   }
 
   function createMerchantTicket(payload) {
+    if (!Store.isStorageCurrent()) return storageConflict();
     const state = shape();
     const session = state.session || {};
     const tenant = ownTenant(state);
@@ -150,7 +180,16 @@
       .filter((asset) => asset.locked === true && belongs(state, asset, tenant));
   }
 
-  function disputedOrders(state, tenant) {
+  function ownedLinkedOrder(state, tenant, ticket) {
+    const matches = (state.orders || []).filter((order) => order.id === ticket.relatedOrderId);
+    return matches.length === 1 && belongs(state, matches[0], tenant) ? matches[0] : null;
+  }
+
+  function disputedOrders(state, tenant, ticket) {
+    if (ticket.relatedOrderId) {
+      const linked = ownedLinkedOrder(state, tenant, ticket);
+      return linked?.status === "FROZEN_DISPUTE" ? [linked] : [];
+    }
     return [...(state.orders || []), ...state.ticketDemoTargets.orders]
       .filter((order) => order.status === "FROZEN_DISPUTE" && belongs(state, order, tenant));
   }
@@ -161,8 +200,7 @@
     const limit = BigInt(Number.MAX_SAFE_INTEGER);
     if (delta === 0n || delta > limit || delta < -limit) return fail("积分调整超出安全范围");
     // The existing single demo balance belongs to the built-in merchant. Other tenants must have an explicit balance.
-    const legacyOwners = Store.DEMO_ACCOUNT ? state.tenants.filter((t) => t.ownerEmail === Store.DEMO_ACCOUNT.email) : [];
-    const legacy = legacyOwners.length === 1 && legacyOwners[0].id === tenant.id;
+    const legacy = primaryTenant(state)?.id === tenant.id;
     const keys = ["free_trial", "monthly_current", "monthly_rollover", "elastic_permanent"];
     const balances = legacy ? keys.map((k) => state.credits[k]) : [tenant.availableCredits];
     if (balances.some((n) => !Number.isSafeInteger(n) || n < 0)) return fail("该租户未记录可核实的演示余额，请先回复核查结果");
@@ -186,6 +224,7 @@
   }
 
   function processTicket(id, tenantId, payload) {
+    if (!Store.isStorageCurrent()) return storageConflict();
     const state = shape();
     const p = payload || {};
     const session = state.session || {};
@@ -205,14 +244,26 @@
     if (p.action === "UNFREEZE") {
       if (!targetId) return fail("请选择解封对象");
       if (targetId === "TENANT") {
+        if (ticket.relatedOrderId) return fail("此工单只可解封关联订单");
         if (session.role !== "rp_admin") return fail("租户账号解封仅管理员可执行", "ERR_ROLE_FORBIDDEN");
         if (!["FROZEN", "SUSPENDED"].includes(tenant.status)) return fail("该租户没有账号冻结状态，可回复核查结果");
         effect = () => { tenant.status = "ACTIVE"; tenant.unfrozenAt = now(); tenant.unfrozenBy = session.email; tenant.unfreezeTicketId = ticket.id; };
         result = `已解封租户 ${tenant.name}`;
       } else {
-        const order = disputedOrders(state, tenant).find((item) => item.id === targetId);
+        const order = disputedOrders(state, tenant, ticket).find((item) => item.id === targetId);
         if (!order) return fail("未找到本租户对应的争议冻结订单");
-        effect = () => { order.tenantId = tenant.id; order.status = "SANDBOX_PAID"; order.unfreezeTicketId = ticket.id; };
+        effect = () => {
+          order.tenantId = tenant.id;
+          order.status = "SANDBOX_PAID";
+          order.unfreezeTicketId = ticket.id;
+          if (ticket.relatedOrderId === order.id && order.type === "SANDBOX_SUB" &&
+              state.subscription?.status === "FROZEN_DISPUTE" &&
+              state.subscription.disputeOrderId === order.id && state.subscription.disputeTenantId === tenant.id) {
+            state.subscription.status = "ACTIVE";
+            delete state.subscription.disputeOrderId;
+            delete state.subscription.disputeTenantId;
+          }
+        };
         result = `已解除争议冻结 ${order.id}`;
       }
     }
@@ -245,8 +296,10 @@
       const entry = { id: global.V3Ids.make("LED"), at: ticket.updatedAt, tenantId, ticketId: ticket.id, type: "ADJUST", amount: adjustment.amount, before: adjustment.before, after: adjustment.after, user: session.email, note: reply };
       state.adminLedger = state.adminLedger || [];
       state.adminLedger.unshift(entry);
-      state.ledger = state.ledger || [];
-      state.ledger.unshift({ ...entry });
+      if (primaryTenant(state)?.id === tenantId) {
+        state.ledger = state.ledger || [];
+        state.ledger.unshift({ ...entry });
+      }
     }
     audit(state, ticket, p.action, reply, { targetId, result });
     const saved = commit(rollback);
@@ -259,15 +312,15 @@
     const tenant = state.tenants.find((t) => t.id === ticket.tenantId);
     if (!tenant || !ticketActions(ticket).some((item) => item.id === action)) return [];
     if (action === "UNFREEZE") {
-      const options = disputedOrders(state, tenant).map((order) => ({
+      const options = disputedOrders(state, tenant, ticket).map((order) => ({
         id: order.id, label: `${order.ticketDemo ? "演示争议订单" : "争议订单"} ${order.id}`,
       }));
-      if (state.session.role === "rp_admin" && ["FROZEN", "SUSPENDED"].includes(tenant.status)) options.unshift({ id: "TENANT", label: `租户账号 ${tenant.name}` });
+      if (!ticket.relatedOrderId && state.session.role === "rp_admin" && ["FROZEN", "SUSPENDED"].includes(tenant.status)) options.unshift({ id: "TENANT", label: `租户账号 ${tenant.name}` });
       return options;
     }
     if (action === "UNLOCK_IMAGE") return lockedImages(state, tenant).map((asset) => ({ id: asset.id, label: `${asset.id} · ${asset.name || asset.sku || "图片"}` }));
     return [];
   }
 
-  Object.assign(Store, { createMerchantTicket, listMyTickets, getTicket, listAdminTickets, ticketActions, ticketTargets, processTicket });
+  Object.assign(Store, { createMerchantTicket, listMyTickets, getTicket, listAdminTickets, listMerchantLedger, ticketActions, ticketTargets, processTicket });
 })(window);

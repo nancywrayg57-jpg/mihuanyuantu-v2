@@ -107,7 +107,7 @@
             { value: "false", label: "否" },
           ],
         },
-        { name: "targetSize", label: "目标尺寸", type: "text", value: defaults.targetSize || "1200×1200", placeholder: "如 2000×2000" },
+        { name: "targetSize", label: "目标尺寸", type: "text", required: true, value: defaults.targetSize || "1200×1200", placeholder: "如 2000×2000" },
         {
           name: "maxFileSizeMb",
           label: "体积上限 MB",
@@ -143,6 +143,7 @@
       validate: (values) => {
         if (!(values.platform || "").trim()) return "请选择平台";
         if (!(values.name || "").trim()) return "请填写规格名称";
+        if (!V3Store.parseOutputSize(values.targetSize)) return "目标尺寸须填写为宽×高，且宽高均为正整数（例如 2000×2000）";
         return null;
       },
       onSubmit: (values) => {
@@ -177,16 +178,19 @@
     if (e.placeholder) base.placeholder = e.placeholder;
     if (e.showWhen) base.showWhen = e.showWhen;
     if (e.hint) base.hint = e.hint;
-    if (e.options) base.options = e.options;
     if (e.rows) base.rows = e.rows;
-    if (type === "select" && !base.options) {
-      base.options = opt(name, e.deviceType || "phone", base.value);
+    if (type === "select") {
+      if (e.deviceScoped) {
+        base.optionsDependOn = "category";
+        base.options = (values) => opt(name, values.category);
+      } else {
+        base.options = e.options || opt(name, "phone", base.value);
+      }
     }
     return Object.assign(base, e.more || {});
   }
 
   function openAddPresetDialog(root) {
-    const dtype = "phone";
     const fields = [
       { type: "section", label: "基本信息" },
       presetFormField("name", "预设名称", "text", { required: true, placeholder: "如 iPhone 15 Pro · 室内人像" }),
@@ -201,8 +205,8 @@
           { value: "action", label: "运动相机" },
         ],
       }),
-      presetFormField("camera_make", "品牌", "select", { required: true, deviceType: dtype }),
-      presetFormField("camera_model", "型号", "select", { required: true, deviceType: dtype }),
+      presetFormField("camera_make", "品牌", "select", { required: true, deviceScoped: true }),
+      presetFormField("camera_model", "型号", "select", { required: true, deviceScoped: true }),
       {
         name: "is_public",
         label: "可见性",
@@ -230,11 +234,11 @@
       presetFormField("color_temperature", "色温 (K)", "number", { value: 5500 }),
       presetFormField("scene_mode", "场景模式", "select"),
       presetFormField("color_mode", "色彩模式", "select", { value: "Standard" }),
-      presetFormField("lens_make", "镜头品牌", "select", { deviceType: dtype }),
-      presetFormField("lens_model", "镜头型号", "select", { deviceType: dtype }),
-      presetFormField("sensor_size", "传感器尺寸", "select", { deviceType: dtype }),
-      presetFormField("sensor_type", "传感器类型", "select", { deviceType: dtype }),
-      presetFormField("stabilization", "防抖", "select", { deviceType: dtype }),
+      presetFormField("lens_make", "镜头品牌", "select", { deviceScoped: true }),
+      presetFormField("lens_model", "镜头型号", "select", { deviceScoped: true }),
+      presetFormField("sensor_size", "传感器尺寸", "select", { deviceScoped: true }),
+      presetFormField("sensor_type", "传感器类型", "select", { deviceScoped: true }),
+      presetFormField("stabilization", "防抖", "select", { deviceScoped: true }),
       presetFormField("lens_max_aperture", "镜头最大光圈", "select", { value: "1.8" }),
       presetFormField("flash_mode", "闪光模式", "select", { value: "Off" }),
       presetFormField("ambient_light", "环境光", "text", { value: "Natural Light" }),
@@ -930,7 +934,7 @@
           onConfirm: () => {
             const r = V3Store.toggleRecipe(el.getAttribute("data-toggle-recipe"), on);
             V3App.toast(
-              r.ok ? (on ? "已启用" : "已停用") : V3UI.userError(r) || r.message,
+              r.ok ? (on ? "已启用" : "已停用") : r.message || V3UI.userError(r),
               r.ok ? "ok" : "error"
             );
             if (r.ok) render(root);

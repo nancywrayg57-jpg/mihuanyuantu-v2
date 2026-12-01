@@ -112,7 +112,7 @@
                           <td>${taskBatch}</td>
                           <td>${tierLabel(e.tier)}</td>
                           <td>${e.amount == null || e.amount === "" ? "—" : e.amount}</td>
-                          <td>${V3UI.ledgerNoteLabel(e.note)}</td>
+                          <td>${V3UI.ticketEscape(V3UI.ledgerNoteLabel(e.note))}</td>
                         </tr>`;
                       })
                       .join("")

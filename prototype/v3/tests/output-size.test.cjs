@@ -25,6 +25,7 @@ function fixture(target = '800×800') {
     availableCredits: () => state.credits.free_trial,
     listAllowedDevicesForRecipe: () => [device],
     getBatch: (id) => state.batches.find((b) => b.id === id),
+    validateBatchRetry: () => ({ ok: true }),
     updateBatch: (id, update) => update(state.batches.find((b) => b.id === id)),
     consumeFrozen: (amount) => { state.credits.frozen -= amount; },
     releaseFrozen: (amount) => { state.credits.frozen -= amount; return 'released'; },
@@ -79,6 +80,76 @@ test('editing or deleting the platform rule after submission cannot rewrite its 
   assert.equal(report.writtenParams.resolution, '800×800');
   assert.equal(report.writtenParams.maxFileSizeMb, '3 MB');
   assert.equal(report.writtenParams.recipeVersion, 'v2');
+});
+
+test('an explicitly selected disabled recipe cannot reserve credits or fall back to a different recipe', () => {
+  const f = fixture();
+  f.state.recipes[1].enabled = false;
+  assert.equal(f.store.createBatch().code, 'RECIPE_UNAVAILABLE');
+  assert.equal(f.state.batches.length, 0);
+  assert.equal(f.state.credits.free_trial, 100);
+  assert.equal(f.state.credits.frozen, 0);
+  assert.equal(f.state.ui.recipe.recipeId, 'selected');
+});
+
+function demoStore(initial, modules = []) {
+  let raw = JSON.stringify(initial);
+  const context = {
+    console,
+    localStorage: { getItem: () => raw, setItem: (_key, value) => { raw = value; } },
+  };
+  context.window = context;
+  vm.createContext(context);
+  for (const name of ['store.js', ...modules]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', name), 'utf8'), context, { filename: name });
+  }
+  return context.V3Store;
+}
+
+test('legacy failed tasks without a snapshot refuse single and bulk retries without mutations', () => {
+  const store = demoStore({
+    batches: [{ id: 'batch', status: 'FAILED', tasks: [{ id: 'task', status: 'FAILED', catalogId: 'demo-01' }] }],
+  }, ['store-fulldemo.js']);
+  const state = store.getState();
+  const before = JSON.stringify(state);
+  for (const attempt of [() => store.requeueOne('batch', 'task'), () => store.requeueFailed('batch', ['task'])]) {
+    const result = attempt();
+    assert.equal(result.code, 'OUTPUT_SPEC_INVALID');
+    assert.match(result.message, /新建批次/);
+    assert.equal(JSON.stringify(state), before);
+  }
+  state.batches[0].recipeSnapshot = { targetSize: '800×800' };
+  assert.equal(store.requeueOne('batch', 'task').ok, true);
+  assert.equal(state.batches[0].tasks[0].status, 'QUEUED');
+  assert.equal(state.credits.frozen, 1);
+  state.batches[0].tasks[0].status = 'FAILED';
+  assert.equal(store.requeueFailed('batch', ['task']).ok, true);
+  assert.equal(state.batches[0].tasks[0].status, 'QUEUED');
+});
+
+test('published simulated upload supplies demo capture time without a merchant date input', () => {
+  const store = demoStore({}, ['store-admin.js', 'store-fulldemo.js', 'store-product.js']);
+  const state = store.getState();
+  const upload = store.uploadDeviceSample('demo-sample.jpg', false);
+  assert.equal(upload.ok, true);
+  const device = state.deviceTemplates.find((item) => item.id === upload.deviceId);
+  assert.equal(device.sampleExifSource, 'prototype_demo');
+  assert.match(device.displayName, /模拟样张/);
+  assert.equal(store.publishDevice(device.id).ok, true);
+  const recipe = state.recipes.find((item) => item.enabled !== false && item.platform === 'amazon');
+  assert.equal(store.setRecipeAllowedDevices(recipe.id, [device.id]).ok, true);
+  state.ui.recipe = { platform: 'amazon', recipeId: recipe.id, tier: 'standard' };
+  state.ui.selectedDeviceId = device.id;
+  state.ui.cameraPresetId = null;
+  state.ui.cameraPreset = null;
+  state.assets.push({ id: 'asset', sku: 'SKU', name: 'photo.jpg' });
+  state.ui.selectedAssetIds = ['asset'];
+  assert.equal(store.createBatch().ok, true);
+  assert.equal(state.batches[0].captureDate, '2026-11-24');
+  assert.equal(state.batches[0].captureTimeSource, 'demo-sample');
+  assert.match(state.batches[0].tasks[0].captureExif.DateTimeOriginal, /^2026:11:24 /);
+  delete device.sample_exif;
+  assert.equal(store.createBatch().code, 'CAPTURE_TIME_MISSING');
 });
 
 test('unmeasured real file size is pending, never a fabricated successful measurement', () => {

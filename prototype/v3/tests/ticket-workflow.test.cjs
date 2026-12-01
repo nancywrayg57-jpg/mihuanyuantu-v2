@@ -16,7 +16,7 @@ function fixture() {
     ledger: [{ id: 'historical', type: 'CONSUMED', amount: 2 }], adminLedger: [], audit: [], systemLogs: [],
   };
   let sequence = 0;
-  const context = { console, V3Ids: { make: () => 'id-' + ++sequence }, V3Store: { getState: () => state, ensureAdminShape() {}, emit() {}, DEMO_ACCOUNT: { email: 'merchant@demo' } } };
+  const context = { console, V3Ids: { make: () => 'id-' + ++sequence }, V3Store: { getState: () => state, ensureAdminShape() {}, isStorageCurrent: () => true, emit() {}, DEMO_ACCOUNT: { email: 'merchant@demo' } } };
   context.window = context;
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/store-tickets.js'), 'utf8'), context);
@@ -128,6 +128,92 @@ test('other tenant adjustment cannot affect the built-in merchant global demo ba
  const f=fixture(),t=f.add('CREDIT_ISSUE','b');
  assert.equal(f.run(t,'CREDIT_ADJUST',{amount:'-3'}).ok,true);
  assert.equal(f.state.tenants[1].availableCredits,27); assert.equal(f.state.credits.free_trial,10);
+ assert.equal(f.state.ledger.length,1);
+ assert.equal(f.state.adminLedger[0].ticketId,t.id);
+});
+
+test('merchant ledger isolates scoped adjustments and preserves the primary legacy ledger', () => {
+  const f = fixture();
+  const ticket = f.add('CREDIT_ISSUE','b');
+  assert.equal(f.run(ticket, 'CREDIT_ADJUST', { amount: '3' }).ok, true);
+  const adjustment = f.state.adminLedger[0];
+  const older = { id: 'older-b', tenantId: 'b', ticketId: 'older-ticket', note: 'Older persisted adjustment' };
+  f.state.ledger.push({ ...adjustment }, older);
+
+  f.role('rp_merchant');
+  assert.deepEqual(Array.from(f.store.listMerchantLedger(), (entry) => entry.id), ['historical']);
+
+  f.state.session.email = 'other@demo';
+  assert.deepEqual(Array.from(f.store.listMerchantLedger(), (entry) => entry.id), [adjustment.id, older.id]);
+});
+
+test('linked legacy ticket is readable by the verified owner and limits unfreeze to its one order', () => {
+  const f = fixture();
+  const ticket = f.add('UNFREEZE');
+  delete ticket.submitterEmail;
+  ticket.relatedOrderId = 'oa';
+  f.state.orders[0].type = 'SANDBOX_SUB';
+  f.state.orders.push({ id: 'second', tenantId: 'a', status: 'FROZEN_DISPUTE' });
+  f.state.subscription = { status: 'FROZEN_DISPUTE', disputeTenantId: 'a', disputeOrderId: 'oa' };
+  f.state.tenants[0].members.push({ email: 'member@demo' });
+
+  f.role('rp_merchant');
+  assert.equal(f.store.getTicket(ticket.id, 'a').id, ticket.id);
+  f.state.session.email = 'member@demo';
+  assert.equal(f.store.getTicket(ticket.id, 'a'), null);
+  f.state.session.email = 'other@demo';
+  assert.equal(f.store.getTicket(ticket.id, 'a'), null);
+  f.role('rp_admin');
+  assert.deepEqual(Array.from(f.store.ticketTargets(ticket, 'UNFREEZE'), (order) => order.id), ['oa']);
+  for (const targetId of ['TENANT', 'second', 'ob']) {
+    assert.equal(f.run(ticket, 'UNFREEZE', { targetId }).ok, false);
+  }
+  assert.equal(f.run(ticket, 'UNFREEZE', { targetId: 'oa' }).ok, true);
+  assert.equal(f.state.subscription.status, 'ACTIVE');
+  assert.equal(f.state.orders[2].status, 'FROZEN_DISPUTE');
+  assert.equal(f.state.orders[1].status, 'FROZEN_DISPUTE');
+});
+
+test('legacy order can be resolved without guessing unbound or mismatched subscription ownership', () => {
+  for (const links of [{}, { disputeTenantId: 'b', disputeOrderId: 'oa' }]) {
+    const f = fixture();
+    const ticket = f.add('UNFREEZE');
+    delete ticket.submitterEmail;
+    ticket.relatedOrderId = 'oa';
+    f.state.orders[0].type = 'SANDBOX_SUB';
+    f.state.subscription = { status: 'FROZEN_DISPUTE', ...links };
+    assert.equal(f.run(ticket, 'UNFREEZE', { targetId: 'oa' }).ok, true);
+    assert.equal(f.state.orders[0].status, 'SANDBOX_PAID');
+    assert.equal(f.state.subscription.status, 'FROZEN_DISPUTE');
+  }
+});
+
+test('a stale tab cannot overwrite a newer ticket adjustment saved in shared storage', () => {
+  const f = fixture();
+  const ticket = f.add('CREDIT_ISSUE', 'b');
+  let raw = JSON.stringify(f.state);
+  const storage = { getItem: () => raw, setItem: (_key, value) => { raw = value; } };
+  function openTab() {
+    const tab = { console, localStorage: storage };
+    tab.window = tab;
+    vm.createContext(tab);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/ids.js'), 'utf8'), tab);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/store.js'), 'utf8'), tab);
+    tab.V3Store.ensureAdminShape = () => {};
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/store-tickets.js'), 'utf8'), tab);
+    return tab.V3Store;
+  }
+  const first = openTab();
+  const stale = openTab();
+  const input = { version: 0, action: 'CREDIT_ADJUST', amount: '4', reply: 'Verified correction' };
+  assert.equal(first.processTicket(ticket.id, ticket.tenantId, input).ok, true);
+  const saved = raw;
+  const conflict = stale.processTicket(ticket.id, ticket.tenantId, input);
+  assert.equal(conflict.code, 'TICKET_STORAGE_CONFLICT');
+  assert.match(conflict.message, /刷新/);
+  assert.equal(raw, saved);
+  assert.equal(stale.getState().tenants[1].availableCredits, 30);
+  assert.equal(openTab().getState().tenants[1].availableCredits, 34);
 });
 
 test('fractional, zero, unsafe, unknown balance and overdraft requests fail without a financial write', () => {

@@ -90,9 +90,12 @@
     };
   }
 
+  let loadedStorage = null;
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
+      loadedStorage = raw;
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       return Object.assign(defaultState(), parsed, {
@@ -111,12 +114,18 @@
 
   const listeners = new Set();
 
-  function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  function isStorageCurrent() {
+    try { return localStorage.getItem(STORAGE_KEY) === loadedStorage; }
+    catch { return false; }
   }
 
-  function emit() {
-    persist();
+  function emit({ requireCurrent = false } = {}) {
+    if (requireCurrent && !isStorageCurrent()) {
+      throw Object.assign(new Error("Prototype storage changed"), { code: "STORAGE_CONFLICT" });
+    }
+    const raw = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, raw);
+    loadedStorage = raw;
     listeners.forEach((fn) => {
       try {
         fn(state);
@@ -607,11 +616,18 @@
     });
   }
 
+  function validateBatchRetry(batch) {
+    if (global.V3Store.parseOutputSize?.(batch?.recipeSnapshot?.targetSize)) return { ok: true };
+    return { ok: false, code: "OUTPUT_SPEC_INVALID", message: "此批次缺少有效的平台规格快照，请返回工作台新建批次" };
+  }
+
   function requeueFailed(batchId, taskIds) {
     const batch = getBatch(batchId);
     if (!batch) return { ok: false, message: "批次不存在" };
     const targets = batch.tasks.filter((t) => taskIds.includes(t.id) && t.status === "FAILED");
     if (!targets.length) return { ok: false, message: "没有可重提的失败项" };
+    const retry = validateBatchRetry(batch);
+    if (!retry.ok) return retry;
 
     const cost = targets.length;
     const reserve = reserveCredits(cost, `重提失败 ${cost} 张`);
@@ -656,6 +672,8 @@
     if (t.status === "QUEUED" || t.status === "RUNNING") {
       return { ok: false, message: "任务仍在处理中" };
     }
+    const retry = validateBatchRetry(batch);
+    if (!retry.ok) return retry;
 
     const reserve = reserveCredits(1, opts?.skipWhiteBg ? "单张重提（跳过白底）" : "单张重提");
     if (!reserve.ok) {
@@ -815,6 +833,7 @@
     INITIAL_CREDITS,
     subscribe,
     getState,
+    isStorageCurrent,
     availableCredits,
     login,
     logout,
@@ -839,6 +858,7 @@
     updateBatch,
     getBatch,
     getActiveBatch,
+    validateBatchRetry,
     requeueFailed,
     requeueOne,
     excludeTasks,

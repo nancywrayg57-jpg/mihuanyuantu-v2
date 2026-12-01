@@ -1372,7 +1372,8 @@
 
   /**
    * 表单弹窗。
-   * fields: { name,label,type,value,placeholder,options,required,showWhen:{field,equals|in},hint,rows,section }
+   * fields: { name,label,type,value,placeholder,options,optionsDependOn,required,showWhen:{field,equals|in},hint,rows,section }
+   * options 可为数组，或按当前表单值返回选项的函数；optionsDependOn 指定联动字段。
    * type: text|textarea|select|checkbox|number|multiselect|section
    * validate(values) → 错误文案或 null；失败不关窗。
    */
@@ -1414,6 +1415,16 @@
       return String(s == null ? "" : s).replace(/"/g, "&quot;");
     }
 
+    function renderSelectOptions(field, values) {
+      const options = typeof field.options === "function" ? field.options(values) : field.options || [];
+      const selected = String(values[field.name] ?? field.value ?? "");
+      return options.map((option) => {
+        const value = typeof option === "object" ? option.value : option;
+        const label = typeof option === "object" ? option.label : option;
+        return `<option value="${escapeAttr(value)}"${selected === String(value) ? " selected" : ""}>${label}</option>`;
+      }).join("");
+    }
+
     function renderField(f, values) {
       if (f.type === "section") {
         return `<h4 class="detail-block-title form-section-title" style="margin:14px 0 8px">${f.label || ""}</h4>`;
@@ -1427,15 +1438,7 @@
         return `${wrapStart}<textarea name="${f.name}" rows="${f.rows || 3}" placeholder="${escapeAttr(f.placeholder || "")}">${f.value != null ? f.value : ""}</textarea>${wrapEnd}`;
       }
       if (f.type === "select") {
-        const opts = (f.options || [])
-          .map((o) => {
-            const v = typeof o === "object" ? o.value : o;
-            const lab = typeof o === "object" ? o.label : o;
-            const sel = String(values[f.name] != null ? values[f.name] : f.value || "") === String(v) ? " selected" : "";
-            return `<option value="${escapeAttr(v)}"${sel}>${lab}</option>`;
-          })
-          .join("");
-        return `${wrapStart}<select name="${f.name}">${opts}</select>${wrapEnd}`;
+        return `${wrapStart}<select name="${f.name}">${renderSelectOptions(f, values)}</select>${wrapEnd}`;
       }
       if (f.type === "checkbox") {
         const checked = values[f.name] != null ? !!values[f.name] : !!f.value;
@@ -1475,17 +1478,6 @@
           seed[f.name] = f.value != null ? f.value : f.type === "checkbox" ? false : f.type === "multiselect" ? [] : "";
         });
 
-        const paint = (values) => {
-          host.innerHTML = list.map((f) => renderField(f, values)).join("");
-          host.querySelectorAll("select, input, textarea").forEach((el) => {
-            el.addEventListener("change", () => {
-              // 条件字段只切换显隐，禁止整表重绘（会打断已填文本/选项）
-              applyVisibility(body, collect(body));
-            });
-          });
-          applyVisibility(body, values);
-        };
-
         const applyVisibility = (rootEl, values) => {
           list.forEach((f) => {
             if (f.type === "section" || !f.showWhen) return;
@@ -1494,7 +1486,18 @@
           });
         };
 
-        paint(seed);
+        host.innerHTML = list.map((f) => renderField(f, seed)).join("");
+        applyVisibility(body, seed);
+        host.addEventListener("change", (event) => {
+          const values = collect(body);
+          list.forEach((field) => {
+            if (field.optionsDependOn !== event.target.name || !field.optionsDependOn) return;
+            const select = host.querySelector(`select[name="${field.name}"]`);
+            select.innerHTML = renderSelectOptions(field, values);
+            values[field.name] = select.value;
+          });
+          applyVisibility(body, values);
+        });
         body.querySelector("[data-cancel]").onclick = () => closeDialog();
         body.querySelector("[data-ok]").onclick = () => {
           const values = collect(body);
