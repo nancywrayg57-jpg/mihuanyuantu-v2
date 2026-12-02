@@ -28,7 +28,7 @@
       V3App.toast("请先勾选图片", "error");
       return;
     }
-    const listing = picked.map((it, i) => `${typeLabel(it)}/${it.sku || "item"}_${i + 1}_${it.name || "file"}`).join("\n");
+    const listing = picked.map((it, i) => `${typeLabel(it)}/${it.resultFilename || `${it.sku || "item"}_${i + 1}_${it.name || "file"}`}`).join("\n");
     const body = [
       "MHYT V3 PRODUCT IMAGES ZIP",
       `count=${picked.length}`,
@@ -59,7 +59,7 @@
       return;
     }
     const listing = success
-      .map((it, i) => `${it.sku || "item"}_${i + 1}_${it.name || "file"}`)
+      .map((it, i) => it.resultFilename || `${it.sku || "item"}_${i + 1}_${it.name || "file"}`)
       .join("\n");
     const body = [
       "MHYT V3 SUCCESS ZIP",
@@ -268,7 +268,7 @@
                           <td><img src="${it.thumb}" alt="" width="40" height="40" style="object-fit:cover;border-radius:2px;background:#111" /></td>
                           <td><span class="pill ${typePill(it)}">${typeLabel(it)}</span></td>
                           <td>${it.sku || "—"}</td>
-                          <td>${it.name || "—"}</td>
+                          <td>${V3UI.escapeHtml(it.resultFilename || it.name || "—")}</td>
                           <td>${it.platform || "—"}</td>
                           <td>${it.createdAt ? V3UI.formatDateTime(it.createdAt) : "—"}</td>
                           <td class="ops-cell"><div class="cell-actions">
@@ -340,7 +340,7 @@
         if (!it) return;
         const a = document.createElement("a");
         a.href = it.thumb;
-        a.download = it.name || "asset.svg";
+        a.download = it.resultFilename || it.name || "asset.svg";
         a.click();
         V3App.toast("已开始下载", "ok");
       };

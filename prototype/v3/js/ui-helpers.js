@@ -344,9 +344,15 @@
     return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char]);
+  }
+
   function reportKvTable(rows) {
     return `<table class="cam-param-table report-kv">${rows
-      .map(([k, v]) => `<tr><th>${k}</th><td>${v == null || v === "" ? "—" : v}</td></tr>`)
+      .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v == null || v === "" ? "—" : escapeHtml(v)}</td></tr>`)
       .join("")}</table>`;
   }
 
@@ -992,9 +998,10 @@
     return backdrop;
   }
 
-  function helpBtn(tipId, text) {
-    const safe = String(text || "").replace(/"/g, "&quot;");
-    return `<button type="button" class="help-q" data-help="${tipId}" data-help-text="${safe}" aria-label="说明">?</button>`;
+  let activeHelp = null;
+
+  function helpBtn(tipId, text, label = "说明") {
+    return `<button type="button" class="help-q" data-help="${escapeHtml(tipId)}" data-help-text="${escapeHtml(text)}" aria-label="${escapeHtml(label)}" aria-expanded="false">?</button>`;
   }
 
   function sectionTitle(label, tipText) {
@@ -1005,30 +1012,43 @@
 
   function bindHelpTips(root) {
     if (!root) return;
+    if (activeHelp && !activeHelp.button.isConnected) activeHelp.close();
     root.querySelectorAll("[data-help]").forEach((btn) => {
       if (btn.getAttribute("data-help-bound")) return;
       btn.setAttribute("data-help-bound", "1");
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const existing = btn.parentElement && btn.parentElement.querySelector(".help-popover[data-from='" + btn.getAttribute("data-help") + "']");
-        document.querySelectorAll(".help-popover.floating").forEach((p) => p.remove());
-        if (existing) {
-          existing.remove();
-          return;
-        }
+        const wasOpen = activeHelp?.button === btn;
+        activeHelp?.close();
+        if (wasOpen) return;
         const pop = document.createElement("div");
         pop.className = "help-popover floating";
-        pop.setAttribute("data-from", btn.getAttribute("data-help"));
+        pop.id = `${btn.dataset.help}-popover`;
         pop.textContent = btn.getAttribute("data-help-text") || "";
         const wrap = btn.closest(".section-title-with-help") || btn.parentElement || root;
         wrap.style.position = wrap.style.position || "relative";
         wrap.appendChild(pop);
-        const close = (ev) => {
-          if (ev.target === btn || pop.contains(ev.target)) return;
+        btn.setAttribute("aria-expanded", "true");
+        btn.setAttribute("aria-controls", pop.id);
+        const close = () => {
           pop.remove();
-          document.removeEventListener("click", close);
+          btn.setAttribute("aria-expanded", "false");
+          btn.removeAttribute("aria-controls");
+          document.removeEventListener("click", closeOnOutsideClick);
+          document.removeEventListener("keydown", closeOnEscape);
+          activeHelp = null;
         };
-        setTimeout(() => document.addEventListener("click", close), 0);
+        const closeOnOutsideClick = (event) => {
+          if (!pop.contains(event.target)) close();
+        };
+        const closeOnEscape = (event) => {
+          if (event.key !== "Escape") return;
+          close();
+          if (btn.isConnected) btn.focus();
+        };
+        activeHelp = { button: btn, close };
+        document.addEventListener("click", closeOnOutsideClick);
+        document.addEventListener("keydown", closeOnEscape);
       });
     });
   }
@@ -1414,7 +1434,7 @@
     }
 
     function escapeAttr(s) {
-      return String(s == null ? "" : s).replace(/"/g, "&quot;");
+      return escapeHtml(s);
     }
 
     function renderSelectOptions(field, values) {
@@ -1423,7 +1443,7 @@
       return options.map((option) => {
         const value = typeof option === "object" ? option.value : option;
         const label = typeof option === "object" ? option.label : option;
-        return `<option value="${escapeAttr(value)}"${selected === String(value) ? " selected" : ""}>${label}</option>`;
+        return `<option value="${escapeAttr(value)}"${selected === String(value) ? " selected" : ""}>${escapeHtml(label)}</option>`;
       }).join("");
     }
 
@@ -1437,7 +1457,7 @@
       const wrapStart = `<div class="form-row" data-form-field="${f.name}" style="${visible ? "" : "display:none"}"><label>${f.label || ""}${req}</label>`;
       const wrapEnd = `${hint}</div>`;
       if (f.type === "textarea") {
-        return `${wrapStart}<textarea name="${f.name}" rows="${f.rows || 3}" placeholder="${escapeAttr(f.placeholder || "")}">${f.value != null ? f.value : ""}</textarea>${wrapEnd}`;
+        return `${wrapStart}<textarea name="${f.name}" rows="${f.rows || 3}" placeholder="${escapeAttr(f.placeholder || "")}">${escapeHtml(f.value)}</textarea>${wrapEnd}`;
       }
       if (f.type === "select") {
         return `${wrapStart}<select name="${f.name}">${renderSelectOptions(f, values)}</select>${wrapEnd}`;
@@ -1527,6 +1547,7 @@
   }
 
   global.V3UI = {
+    escapeHtml,
     PAGE_SIZE,
     ERR_COPY,
     APPEAL_STATUS,

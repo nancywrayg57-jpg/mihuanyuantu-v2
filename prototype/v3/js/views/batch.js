@@ -44,13 +44,7 @@
   function downloadZipDemo(batch) {
     const success = batch.tasks.filter((t) => t.status === "SUCCESS");
     const listing = success
-      .map((t) => {
-        const name = batch.namingTemplate
-          .replace("{sku}", t.sku)
-          .replace("{channel}", batch.platform)
-          .replace("{index}", String(t.index).padStart(2, "0"));
-        return `${t.sku}/${name}`;
-      })
+      .map((t) => `${t.sku}/${V3Store.outputFilenameForTask(batch, t)}`)
       .join("\n");
     const body = [
       "MHYT V3 ZIP MANIFEST",

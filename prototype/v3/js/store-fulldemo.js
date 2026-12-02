@@ -6,6 +6,20 @@
   const S = () => global.V3Store;
 
   const TIER_COST = { standard: 1, pro: 3, max: 5 };
+  const DEFAULT_NAMING_TEMPLATE = "{sku}_{channel}_{index}.jpg";
+  const DEFAULT_TIME_ZONE = "Asia/Shanghai";
+  const PRESET_EXIF_KEYS = {
+    white_balance: "WhiteBalance",
+    iso: "ISO",
+    gps_latitude: "GPSLatitude",
+    gps_longitude: "GPSLongitude",
+    gps_altitude: "GPSAltitude",
+  };
+  const IP_LOCATIONS = {
+    "203.0.113.10": { gps_latitude: 31.2304, gps_longitude: 121.4737, gps_altitude: 12 },
+    "198.51.100.20": { gps_latitude: 22.5431, gps_longitude: 114.0579, gps_altitude: "" },
+  };
+  const presetDrafts = new Map();
   const BATCH_LIMITS = { none: 50, starter: 100, growth: 250, scale: 500 };
 
   const L1_CATALOG = {
@@ -81,14 +95,14 @@
     if (state.ui.advancedOpen == null) state.ui.advancedOpen = false;
     if (state.ui.cameraPresetId === undefined) state.ui.cameraPresetId = null;
     if (state.ui.cameraPreset === undefined) state.ui.cameraPreset = null;
-    // 0=预览；1–4=平台/真机/引擎/提交
+    // 0=选图；1–3=平台、真机、引擎
     if (state.ui.workflowStep == null) state.ui.workflowStep = 0;
-    if (state.ui.workflowStep > 4) state.ui.workflowStep = 4;
+    if (state.ui.workflowStep > 3) state.ui.workflowStep = 3;
     if (state.ui.workflowStep < 0) state.ui.workflowStep = 0;
     if (state.ui.selectedDeviceId === undefined) state.ui.selectedDeviceId = null;
     if (state.ui.homeRecentDays == null) state.ui.homeRecentDays = 7;
     if (!state.tenantSettings) state.tenantSettings = {};
-    // 作废用户选日 / 1·7·30 时间窗；拍摄时间由预设或样张解析
+    // 拍摄日覆盖使用账号设置，旧工作台草稿不参与迁移。
     delete state.ui.captureTimeWindowDays;
     delete state.ui.captureDate;
     delete state.tenantSettings.captureTimeWindowDays;
@@ -171,7 +185,7 @@
     const state = S().getState();
     ensureFullDemo(state);
     const n = Number(step);
-    state.ui.workflowStep = Math.min(4, Math.max(0, Number.isFinite(n) ? n : 0));
+    state.ui.workflowStep = Math.min(3, Math.max(0, Number.isFinite(n) ? n : 0));
     S().emit();
   }
 
@@ -247,7 +261,7 @@
     return { ok: true, deviceId: device.id, companionPresetId: state.ui.cameraPresetId };
   }
 
-  /** 商家仅可选与当前真机同型号的预设；不可改参 */
+  /** 当前真机限定预设范围，用户覆盖保存在独立的待提交批次草稿。 */
   function setCompanionPresetSelection(presetId) {
     const state = S().getState();
     ensureFullDemo(state);
@@ -266,6 +280,225 @@
     const p = linked.find((x) => String(x.id) === String(presetId));
     if (!p) return { ok: false, message: "仅可选择与当前真机同型号的预设" };
     return setCameraPreset(p.id);
+  }
+
+  function getActiveCompanionPreset() {
+    const { selectedDeviceId, cameraPresetId } = S().getState().ui;
+    if (!selectedDeviceId || !cameraPresetId) return null;
+    const linked = S().listCompanionPresetsForDevice?.(selectedDeviceId) || [];
+    return linked.find((preset) => String(preset.id) === String(cameraPresetId)) || null;
+  }
+
+  function settingsTenant(state) {
+    const session = state.session;
+    if (!session?.email) return null;
+    const tenants = (state.tenants || []).filter((tenant) =>
+      tenant.ownerEmail === session.email ||
+      (tenant.members || []).some((member) => member.email === session.email)
+    );
+    return tenants.find((tenant) => tenant.name === session.tenantName) ||
+      (tenants.length === 1 ? tenants[0] : null);
+  }
+
+  function settingsAccountKey(state) {
+    const session = state.session;
+    if (session?.role !== "rp_merchant" || !session.email) return null;
+    return JSON.stringify([settingsTenant(state)?.id || session.tenantName || "", session.email.toLowerCase()]);
+  }
+
+  function settingsDateLimit(now = new Date()) {
+    const tenant = settingsTenant(S().getState());
+    const format = (timeZone) => {
+      const parts = Intl.DateTimeFormat("en-CA", {
+        timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+      }).formatToParts(now);
+      const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+      return `${values.year}-${values.month}-${values.day}`;
+    };
+    try {
+      return format(tenant?.default_timezone || tenant?.defaultTimezone || DEFAULT_TIME_ZONE);
+    } catch {
+      return format(DEFAULT_TIME_ZONE);
+    }
+  }
+
+  function validCaptureDay(day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+    const date = new Date(`${day}T00:00:00Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+  }
+
+  function getAccountSettings() {
+    const state = S().getState();
+    const key = settingsAccountKey(state);
+    const saved = key ? S().getAccountOutputSettings()?.[key] : null;
+    const owner = state.ui?.namingTemplateOwner;
+    const ownerEmail = typeof owner === "string" ? owner : owner?.email || state.ui?.namingTemplateOwnerEmail;
+    const ownerTenant = owner?.tenantId || state.ui?.namingTemplateOwnerTenantId;
+    const owned = key && typeof ownerEmail === "string" &&
+      ownerEmail.trim().toLowerCase() === state.session.email.toLowerCase() &&
+      (!ownerTenant || ownerTenant === settingsTenant(state)?.id);
+    const legacy = owned && typeof state.ui?.namingTemplate === "string" ? state.ui.namingTemplate.trim() : "";
+    return {
+      namingTemplate: saved?.namingTemplate || legacy || DEFAULT_NAMING_TEMPLATE,
+      captureDate: saved?.captureDate || "",
+      artist: saved?.artist || "",
+      copyright: saved?.copyright || "",
+    };
+  }
+
+  function resolveNamingTemplate(input, { sku, channel, index } = { sku: "SKU-1001", channel: "amazon", index: 1 }) {
+    const template = String(input || "").trim() || DEFAULT_NAMING_TEMPLATE;
+    const values = { sku, channel, index: String(index).padStart(2, "0") };
+    const unknown = new Set();
+    let incomplete = false;
+    const filename = template.replace(/\{([^{}]*)\}|[{}]/g, (token, key) => {
+      if (key === undefined) incomplete = true;
+      else if (Object.hasOwn(values, key)) return String(values[key]);
+      else unknown.add(token);
+      return token;
+    });
+    let message = "";
+    if (unknown.size) message = `不支持的占位符 ${[...unknown].join("、")}`;
+    else if (incomplete) message = "占位符的花括号不完整";
+    else if (template.length > 180 || /[\\/:"*?<>|\x00-\x1f]/.test(template)) {
+      message = "请输入有效的命名模板，最多 180 个字符";
+    }
+    return { ok: !message, template, filename, message };
+  }
+
+  function outputFilenameForTask(batch, task) {
+    if (task.resultFilename) return task.resultFilename;
+    // 旧批次沿用以前按每种占位符替换一次的规则。
+    return (batch.namingTemplate || DEFAULT_NAMING_TEMPLATE)
+      .replace("{sku}", task.sku)
+      .replace("{channel}", batch.platform)
+      .replace("{index}", String(task.index).padStart(2, "0"));
+  }
+
+  function saveAccountSettings(input) {
+    const state = S().getState();
+    const key = settingsAccountKey(state);
+    if (!key) return { ok: false, message: "请先登录商家账号" };
+    const naming = resolveNamingTemplate(input.namingTemplate);
+    const namingTemplate = naming.template;
+    const captureDate = String(input.captureDate || "").trim();
+    const artist = String(input.artist || "").trim();
+    const copyright = String(input.copyright || "").trim();
+    if (captureDate && (!validCaptureDay(captureDate) || captureDate > settingsDateLimit())) {
+      return { ok: false, message: "拍摄日期无效或晚于租户当地今天" };
+    }
+    if (!naming.ok) return { ok: false, message: naming.message };
+    if (artist.length > 200 || copyright.length > 300) {
+      return { ok: false, message: "作者最多 200 个字符，版权声明最多 300 个字符" };
+    }
+    const previous = state.accountOutputSettings;
+    state.accountOutputSettings = {
+      ...previous, [key]: { namingTemplate, captureDate, artist, copyright },
+    };
+    try {
+      S().emit({ requireCurrent: true });
+    } catch (error) {
+      state.accountOutputSettings = previous;
+      return { ok: false, message: error.code === "STORAGE_CONFLICT" ? "其他标签页已有更新，请刷新后保存" : "保存失败，请重试" };
+    }
+    return { ok: true };
+  }
+
+  function getPresetDraft() {
+    const key = settingsAccountKey(S().getState());
+    if (!presetDrafts.has(key)) presetDrafts.set(key, { overrides: {}, ip: "", message: "", status: "" });
+    return presetDrafts.get(key);
+  }
+
+  function getBatchPresetDetails(preset) {
+    const { overrides, ip, message, status } = getPresetDraft();
+    const values = Object.fromEntries(Object.keys(PRESET_EXIF_KEYS).map((key) => [
+      key, Object.hasOwn(overrides, key) ? overrides[key] : preset?.[key] ?? "",
+    ]));
+    const isoError = Object.hasOwn(overrides, "iso")
+      ? global.V3PresetFormOptions.validateIsoOverride(overrides.iso)
+      : "";
+    return { values, ip, message, status, isoError };
+  }
+
+  function setBatchPresetOverride(key, value) {
+    if (!Object.hasOwn(PRESET_EXIF_KEYS, key)) return;
+    const draft = getPresetDraft();
+    if (String(value).trim() || (key === "gps_altitude" && draft.ipMissingAltitude)) {
+      draft.overrides[key] = value;
+    } else {
+      delete draft.overrides[key];
+    }
+  }
+
+  function clearBatchPresetOverrides(all = false) {
+    if (all) presetDrafts.clear();
+    else presetDrafts.delete(settingsAccountKey(S().getState()));
+  }
+
+  function validIp(value) {
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) {
+      return value.split(".").every((part) => String(Number(part)) === part && Number(part) <= 255);
+    }
+    if (!value.includes(":") || !/^[a-f\d:.]+$/i.test(value)) return false;
+    try {
+      new URL(`http://[${value}]/`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function lookupPresetIp(input) {
+    const draft = getPresetDraft();
+    draft.ip = String(input || "").trim();
+    if (!draft.ip) {
+      draft.message = "";
+      draft.status = "";
+      return false;
+    }
+    const valid = validIp(draft.ip);
+    const result = valid && Object.hasOwn(IP_LOCATIONS, draft.ip) ? IP_LOCATIONS[draft.ip] : null;
+    if (!result) {
+      draft.message = valid ? "未查询到经纬度，已保留当前 GPS 参数" : "请输入有效的 IP 地址";
+      draft.status = "error";
+      return false;
+    }
+    Object.assign(draft.overrides, result);
+    draft.ipMissingAltitude = result.gps_altitude === "";
+    draft.message = draft.ipMissingAltitude ? "已填入经纬度，未查询到海拔，可手动填写" : "已填入经纬度和海拔";
+    draft.status = "ok";
+    return true;
+  }
+
+  function normalizedPresetOverrides(companionPreset) {
+    const values = companionPreset ? getPresetDraft().overrides : {};
+    const overrides = {};
+    for (const [key, value] of Object.entries(values)) {
+      const text = String(value).trim();
+      if (!text) {
+        overrides[key] = null;
+        continue;
+      }
+      if (key === "white_balance") {
+        if (text.length > 60) return { ok: false, message: "白平衡最多 60 个字符" };
+        overrides[key] = text;
+        continue;
+      }
+      if (key === "iso") {
+        const message = global.V3PresetFormOptions.validateIsoOverride(text);
+        if (message) return { ok: false, message };
+      }
+      const number = Number(text);
+      if (!Number.isFinite(number)) return { ok: false, message: "请检查 ISO 和 GPS 参数" };
+      if ((key === "gps_latitude" && Math.abs(number) > 90) ||
+          (key === "gps_longitude" && Math.abs(number) > 180)) {
+        return { ok: false, message: "经度应在 −180 至 180 之间，纬度应在 −90 至 90 之间" };
+      }
+      overrides[key] = number;
+    }
+    return { ok: true, overrides };
   }
 
   function pickExifVal() {
@@ -296,7 +529,8 @@
   function parseExifDateToParts(raw) {
     const m = String(raw || "").match(/(\d{4})[:\-](\d{2})[:\-](\d{2})/);
     if (!m) return null;
-    return { y: m[1], mo: m[2], d: m[3], ymd: `${m[1]}-${m[2]}-${m[3]}` };
+    const ymd = `${m[1]}-${m[2]}-${m[3]}`;
+    return validCaptureDay(ymd) ? { y: m[1], mo: m[2], d: m[3], ymd } : null;
   }
 
   /**
@@ -335,8 +569,6 @@
       Make: pickExifVal(p.camera_make, device && device.device_brand, sample.Make),
       Model: pickExifVal(p.camera_model, device && device.device_model, sample.Model),
       Software: pickExifVal(p.software, sample.Software),
-      Artist: pickExifVal(p.author, sample.Artist),
-      Copyright: pickExifVal(p.copyright, sample.Copyright),
       ImageDescription: pickExifVal(p.image_description, sample.ImageDescription),
       Orientation: pickExifVal(p.image_orientation, sample.Orientation),
       XResolution: pickExifVal(sample.XResolution, 72),
@@ -415,36 +647,10 @@
     };
   }
 
-  /** @deprecated 用户选日 / 时间窗均已作废 */
-  function setCaptureDate() {
-    return { ok: false, message: "拍摄时间由配套预设或真机样张提供，无需用户选择" };
-  }
-  function getCaptureDate() {
-    return null;
-  }
-  function setCaptureTimeWindow() {
-    return { ok: false, message: "拍摄时间窗已作废" };
-  }
-  function getCaptureTimeWindow() {
-    return null;
-  }
-
-  /**
-   * 同批：共享拍摄参数；日期同源同日；时分秒张间不同。
-   * 时间源：① 预设拍摄时间字段 ② 样张 DateTimeOriginal；皆无则阻断。
-   */
-  function buildBatchShootExif({ device, companionPreset, count }) {
-    const resolved = resolveSourceDateTime(device, companionPreset);
-    if (!resolved.raw) {
-      return {
-        ok: false,
-        message: "缺少拍摄时间",
-        code: "CAPTURE_TIME_MISSING",
-        captureDate: null,
-        perTask: [],
-        sharedShootParams: null,
-      };
-    }
+  function buildBatchShootExif({ device, companionPreset, count, settings = {}, overrides = {} }) {
+    const resolved = settings.captureDate
+      ? { source: "account", raw: settings.captureDate }
+      : resolveSourceDateTime(device, companionPreset);
     const parts = parseExifDateToParts(resolved.raw);
     if (!parts) {
       return {
@@ -458,40 +664,43 @@
     }
     const { y, mo, d, ymd } = parts;
     const shared = buildSharedShootParams(device, companionPreset);
-    const used = new Set();
-    const list = [];
-    const n = Math.max(0, Number(count) || 0);
+    if (settings.artist) shared.Artist = settings.artist;
+    if (settings.copyright) shared.Copyright = settings.copyright;
+    for (const [key, value] of Object.entries(overrides)) {
+      if (value == null) delete shared[PRESET_EXIF_KEYS[key]];
+      else shared[PRESET_EXIF_KEYS[key]] = value;
+    }
+    if (Object.entries(overrides).some(([key, value]) => key.startsWith("gps_") && value != null)) {
+      shared.GPSMode = "fixed";
+    }
+
+    const minutes = Array.from({ length: 24 * 60 }, (_, index) => index);
+    const n = Math.max(0, Math.trunc(Number(count) || 0));
+    if (n > minutes.length) return { ok: false, code: "BATCH_LIMIT_EXCEEDED", message: "本批图片数超出拍摄时间分配上限" };
+    // Partial Fisher–Yates selects distinct minutes, including midnight and 23:59.
     for (let i = 0; i < n; i++) {
-      let key;
-      let h;
-      let mi;
-      let sec;
-      let guard = 0;
-      do {
-        h = Math.floor(Math.random() * 24);
-        mi = Math.floor(Math.random() * 60);
-        sec = Math.floor(Math.random() * 60);
-        key = `${h}:${mi}:${sec}`;
-        guard++;
-      } while (used.has(key) && guard < 400);
-      used.add(key);
-      const stamp = `${y}:${mo}:${d} ${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-      list.push({
+      const pick = i + Math.floor(Math.random() * (minutes.length - i));
+      [minutes[i], minutes[pick]] = [minutes[pick], minutes[i]];
+    }
+    const perTask = minutes.slice(0, n).sort((a, b) => a - b).map((minute) => {
+      const hour = String(Math.floor(minute / 60)).padStart(2, "0");
+      const part = String(minute % 60).padStart(2, "0");
+      const stamp = `${y}:${mo}:${d} ${hour}:${part}:00`;
+      return {
         ...shared,
         DateTime: stamp,
         DateTimeOriginal: stamp,
         CreateDate: stamp,
         ModifyDate: stamp,
-      });
-    }
-    list.sort((a, b) => String(a.DateTimeOriginal).localeCompare(String(b.DateTimeOriginal)));
+      };
+    });
     return {
       ok: true,
       captureDate: ymd,
       captureDay: ymd,
       captureTimeSource: resolved.source,
       sharedShootParams: shared,
-      perTask: list,
+      perTask,
     };
   }
 
@@ -744,7 +953,11 @@
 
   // wrap createBatch: Pro/MAX + batch limit + cost
   const originalCreateBatch = S().createBatch;
+  const batchStorageConflict = () => ({
+    ok: false, code: "STORAGE_CONFLICT", message: "其他标签页已有更新，请刷新后提交批次",
+  });
   function createBatchFull() {
+    if (!S().isStorageCurrent()) return batchStorageConflict();
     const state = S().getState();
     ensureFullDemo(state);
 
@@ -789,30 +1002,23 @@
     if (!recipeSnapshot) {
       return { ok: false, code: "OUTPUT_SPEC_INVALID", message: "平台规格的目标尺寸无效，请联系运营修正规格" };
     }
-    let companionPreset = state.ui.cameraPreset || null;
-    const companionId = state.ui.cameraPresetId || null;
-    if (companionId) {
-      const linked = S().listCompanionPresetsForDevice
-        ? S().listCompanionPresetsForDevice(device.id)
-        : [];
-      if (!linked.some((p) => String(p.id) === String(companionId))) {
-        return { ok: false, code: "COMPANION_INVALID", message: "配套预设须属于当前真机" };
-      }
-    } else {
-      const defId =
-        (S().deviceDefaultCompanionId && S().deviceDefaultCompanionId(device)) ||
-        device.defaultCompanionPresetId ||
-        null;
-      if (defId) {
-        const list = global.V3_CAMERA_PRESETS_405 || [];
-        companionPreset = list.find((x) => String(x.id) === String(defId)) || null;
-      }
+    const companionPreset = getActiveCompanionPreset();
+    if (state.ui.cameraPresetId && !companionPreset) {
+      return { ok: false, code: "COMPANION_INVALID", message: "所选配套预设已不可用，请重新选择" };
     }
 
+    const settings = getAccountSettings();
+    if (settings.captureDate && (!validCaptureDay(settings.captureDate) || settings.captureDate > settingsDateLimit())) {
+      return { ok: false, code: "CAPTURE_DATE_INVALID", message: "全局设置的拍摄日期无效或晚于租户当地今天" };
+    }
+    const draft = normalizedPresetOverrides(companionPreset);
+    if (!draft.ok) return { ...draft, code: "PRESET_OVERRIDE_INVALID" };
     const shoot = buildBatchShootExif({
       device,
       companionPreset,
       count: selected.length,
+      settings,
+      overrides: draft.overrides,
     });
     if (!shoot.ok) {
       return {
@@ -845,6 +1051,8 @@
       }
     }
 
+    const previousCredits = { ...state.credits };
+    const previousLedger = state.ledger?.slice();
     const reserve = reserveCreditsAmount(cost, `批次预冻 ${selected.length}×${unit}（${recipe.tier}）`);
     if (!reserve.ok) {
       S().emit();
@@ -867,6 +1075,9 @@
       catalogId: asset.catalogId,
       sku: asset.sku,
       name: asset.name,
+      resultFilename: resolveNamingTemplate(settings.namingTemplate, {
+        sku: asset.sku, channel: recipe.platform, index: i + 1,
+      }).filename,
       thumb: asset.thumb,
       resultThumb: asset.resultThumb,
       intendedFail: asset.fail,
@@ -904,7 +1115,9 @@
       recipeSnapshot,
       tier: recipe.tier,
       queue: recipe.tier === "max" ? "q_verify_max" : recipe.tier === "pro" ? "q_isp_gpu" : "q_isp_cpu",
-      namingTemplate: state.ui.namingTemplate,
+      namingTemplate: settings.namingTemplate,
+      outputSettings: { ...settings },
+      presetOverrides: { ...draft.overrides },
       unitCost: unit,
       cameraPresetId: companionPreset ? companionPreset.id : null,
       companionPresetId: companionPreset ? companionPreset.id : null,
@@ -924,16 +1137,29 @@
 
     // record subaccount usage with actual cost
     const session = state.session;
+    let member;
+    let previousUsage;
     if (session && session.memberId && typeof S().ensureAdminShape === "function") {
       S().ensureAdminShape(state);
-      const m = state.teamMembers.find((x) => x.id === session.memberId);
-      if (m) {
-        m.usedToday += cost;
-        if (m.dailyLimit > 0 && m.usedToday >= m.dailyLimit) m.status = "QUOTA_HIT";
+      member = state.teamMembers.find((x) => x.id === session.memberId);
+      if (member) {
+        previousUsage = { usedToday: member.usedToday, status: member.status };
+        member.usedToday += cost;
+        if (member.dailyLimit > 0 && member.usedToday >= member.dailyLimit) member.status = "QUOTA_HIT";
       }
     }
 
-    S().emit();
+    try {
+      S().emit({ requireCurrent: true });
+    } catch (error) {
+      state.batches.shift();
+      state.credits = previousCredits;
+      state.ledger = previousLedger;
+      if (member) Object.assign(member, previousUsage);
+      if (error.code === "STORAGE_CONFLICT") return batchStorageConflict();
+      return { ok: false, code: "BATCH_SAVE_FAILED", message: "保存批次失败，请重试" };
+    }
+    clearBatchPresetOverrides();
     return { ok: true, batchId, tier: recipe.tier, unit, cost };
   }
 
@@ -1611,10 +1837,17 @@
     setSelectedDeviceId,
     setSelectedDevice,
     setCompanionPresetSelection,
-    setCaptureDate,
-    getCaptureDate,
-    setCaptureTimeWindow,
-    getCaptureTimeWindow,
+    getActiveCompanionPreset,
+    getAccountSettings,
+    saveAccountSettings,
+    DEFAULT_NAMING_TEMPLATE,
+    resolveNamingTemplate,
+    outputFilenameForTask,
+    settingsDateLimit,
+    getBatchPresetDetails,
+    setBatchPresetOverride,
+    clearBatchPresetOverrides,
+    lookupPresetIp,
     resolveSourceDateTime,
     buildSharedShootParams,
     buildBatchShootExif,

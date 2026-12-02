@@ -152,9 +152,8 @@
     { n: 1, title: "平台规格", short: "平台" },
     { n: 2, title: "真机指纹", short: "真机" },
     { n: 3, title: "引擎档位", short: "引擎" },
-    { n: 4, title: "命名 / 提交", short: "提交" },
   ];
-  const MAX_STEP = 4;
+  const MAX_STEP = 3;
   const RECIPE_PAGE_SIZE = 12;
 
   function showLocked(title, message) {
@@ -276,10 +275,16 @@
    * 生效参数：有配套预设则仅展示预设全量；未选预设则展示真机 EXIF。
    * 单表、不分区。
    */
-  function effectiveParamsFlatRows(state, device) {
-    const preset = state.ui.cameraPreset || null;
-    if (preset) return presetFlatRows(preset);
-    return deviceExifFlatRows(device);
+  function effectiveParamsFlatRows(preset, device) {
+    const { artist, copyright } = V3Store.getAccountSettings();
+    if (preset) {
+      return presetFlatRows({
+        ...preset, ...V3Store.getBatchPresetDetails(preset).values, author: artist, copyright,
+      });
+    }
+    return deviceExifFlatRows({
+      ...device, sample_exif: { ...device.sample_exif, Artist: artist, Copyright: copyright },
+    });
   }
 
   function openDeviceParamsDialog(state) {
@@ -293,14 +298,19 @@
       V3App.toast("真机不存在", "error");
       return;
     }
-    const hasPreset = !!state.ui.cameraPreset;
-    const rows = effectiveParamsFlatRows(state, d);
+    const preset = V3Store.getActiveCompanionPreset();
+    if (state.ui.cameraPresetId && !preset) {
+      V3App.toast("所选配套预设已不可用，请重新选择", "error");
+      return;
+    }
+    const hasPreset = !!preset;
+    const rows = effectiveParamsFlatRows(preset, d);
     V3UI.openDialog({
       title: hasPreset ? "生效参数 · 配套预设" : "生效参数 · 真机样张 EXIF",
       theme: "dark",
       bodyHtml: `
         <p class="muted" style="margin:0 0 10px;font-size:12px">${
-          hasPreset ? "已选择配套预设，以下为预设全量参数（覆盖真机 EXIF）。" : "未指定配套预设，以下为真机样张 EXIF。"
+          hasPreset ? "以下参数包含已选预设、本批修改和账号署名设置。" : "以下参数来自真机样张和账号署名设置。"
         }</p>
         ${rows.length ? kvRows(rows) : `<p class="muted" style="margin:0">暂无参数</p>`}
         <div class="modal-actions">
@@ -318,8 +328,8 @@
   }
 
   function companionLabel(state) {
-    const p = state.ui.cameraPreset;
-    if (!p) return "样张派生参数";
+    const p = V3Store.getActiveCompanionPreset();
+    if (!p) return state.ui.cameraPresetId ? "所选配套预设已不可用" : "样张派生参数";
     const peers =
       state.ui.selectedDeviceId && V3Store.listCompanionPresetsForDevice
         ? V3Store.listCompanionPresetsForDevice(state.ui.selectedDeviceId)
@@ -378,10 +388,10 @@
 
   function renderStepProgress(step, hasAssets) {
     if (!hasAssets) {
-      return `<div class="studio-flow-hint">先导入商品图，再按步骤填写：平台规格 → 真机/配套 → 引擎 → 提交</div>`;
+      return `<div class="studio-flow-hint">先导入商品图，再选择平台规格、真机和引擎档位</div>`;
     }
     if (step <= 0) {
-      return `<div class="studio-flow-hint">确认素材后进入表单配置：平台规格 → 真机/配套 → 引擎 → 提交</div>`;
+      return `<div class="studio-flow-hint">确认素材后，依次选择平台规格、真机和引擎档位</div>`;
     }
     return `<div class="workflow-steps" role="navigation" aria-label="工作流步骤">
       ${STEPS.map((s) => {
@@ -405,6 +415,7 @@
     const platLabel = row ? row.name : plat ? plat.label : recipe.platform || "未选";
     const hasAssets = assetsLen > 0;
     const inPreview = hasAssets && step <= 0;
+    const settings = step === MAX_STEP ? V3Store.getAccountSettings() : null;
     return `
       <div class="studio-cart-inner">
         <h3 class="studio-cart-title">已选摘要</h3>
@@ -412,10 +423,10 @@
           <div><dt>平台规格</dt><dd>${platLabel}</dd></div>
           <div><dt>引擎档位</dt><dd>${recipe.tier || "未选"}</dd></div>
           <div><dt>真机</dt><dd>${bindLabel(state)}</dd></div>
-          <div><dt>配套预设</dt><dd>${companionLabel(state)}</dd></div>
+          <div><dt>配套预设</dt><dd>${V3UI.escapeHtml(companionLabel(state))}</dd></div>
           <div><dt>已选张数</dt><dd>${selectedSize} / ${assetsLen}</dd></div>
           <div><dt>单价</dt><dd>${unit} 积分</dd></div>
-          <div><dt>本批预估</dt><dd>${cost} 积分</dd></div>
+          <div><dt>预计冻结积分</dt><dd>${cost} 积分</dd></div>
           <div><dt>可用积分</dt><dd>${avail}</dd></div>
         </dl>
         ${
@@ -428,6 +439,17 @@
             : ""
         }
         ${overLimit ? `<div class="form-banner error" style="margin:8px 0">超出单批上限</div>` : ""}
+        ${settings && cost > avail ? `<div class="form-banner error studio-cart-warning">
+          <div>可用积分不足，还需 ${cost - avail} 积分</div>
+          <div class="toolbar">
+            <button class="btn btn-sm" type="button" data-action="trim-to-avail">减至可负担张数</button>
+            <button class="btn btn-sm btn-primary" type="button" data-action="billing">前往充值</button>
+          </div>
+        </div>` : ""}
+        ${settings && (!settings.artist || !settings.copyright) ? `<div class="studio-settings-reminders">
+          ${settings.artist ? "" : '<p>未填写作者，可在<a href="#/settings">全局设置</a>补填。</p>'}
+          ${settings.copyright ? "" : '<p>未填写版权声明，可在<a href="#/settings">全局设置</a>补填。</p>'}
+        </div>` : ""}
         <div class="studio-cart-actions">
           ${
             !hasAssets
@@ -442,7 +464,7 @@
                        ? `<button class="btn btn-primary" type="button" data-action="step-next" style="flex:1">下一步</button>`
                        : `<button class="btn btn-primary" type="button" data-action="submit" style="flex:1" ${
                            selectedSize && !overLimit && state.ui.selectedDeviceId ? "" : "disabled"
-                         }>提交本批</button>`
+                         }>提交处理</button>`
                    }`
           }
         </div>
@@ -542,6 +564,53 @@
       ${!curPlat ? `<div class="form-banner error" style="margin-top:10px">请选择一条平台规格</div>` : ""}`;
   }
 
+  function renderPresetOverrides(preset) {
+    const { values, ip, message, status, isoError } = V3Store.getBatchPresetDetails(preset);
+    const { dictionaryValues } = global.V3PresetFormOptions;
+    const whiteBalanceOptions = dictionaryValues("white_balance");
+    const currentWhiteBalance = String(values.white_balance);
+    const input = (key, label, attributes = "") => `<div class="field">
+      <label for="studio-${key}">${label}</label>
+      <input id="studio-${key}" data-preset-override="${key}" value="${V3UI.escapeHtml(values[key])}" ${attributes} />
+    </div>`;
+    return `<section class="studio-preset-section" aria-label="本批预设参数">
+      <div class="section-title-with-help">本批预设参数
+        ${V3UI.helpBtn("studio-preset-help", "白平衡、ISO 和 GPS 默认使用所选预设的值。需要为这批图片调整时，可以在这里填写。留空的参数沿用预设，填写的内容只用于这批图片。", "本批预设参数说明")}
+      </div>
+      <div class="studio-preset-fields">
+      <div class="field">
+        <label for="studio-white_balance">白平衡</label>
+        <select id="studio-white_balance" data-preset-override="white_balance">
+          <option value="">沿用预设</option>
+          ${currentWhiteBalance && !whiteBalanceOptions.includes(currentWhiteBalance) ? `<option value="${V3UI.escapeHtml(currentWhiteBalance)}" selected disabled>${V3UI.escapeHtml(currentWhiteBalance)}</option>` : ""}
+          ${whiteBalanceOptions.map((value) => `<option value="${V3UI.escapeHtml(value)}"${value === currentWhiteBalance ? " selected" : ""}>${V3UI.escapeHtml(value)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field">
+        <label for="studio-iso">ISO</label>
+        <input id="studio-iso" data-preset-override="iso" type="text" inputmode="numeric"
+          value="${V3UI.escapeHtml(values.iso)}" autocomplete="off" list="studio-iso-options"
+          aria-describedby="studio-iso-error" ${isoError ? 'aria-invalid="true"' : ""} />
+        <datalist id="studio-iso-options">${dictionaryValues("iso").map((value) => `<option value="${value}"></option>`).join("")}</datalist>
+        <small id="studio-iso-error" role="status">${V3UI.escapeHtml(isoError)}</small>
+      </div>
+      <fieldset class="studio-gps-fields">
+        <legend>GPS</legend>
+        <div class="field">
+          <label for="studio-gps-ip">IP 地址</label>
+          <input id="studio-gps-ip" type="text" value="${V3UI.escapeHtml(ip)}" autocomplete="off" spellcheck="false" maxlength="45" aria-describedby="studio-gps-status" />
+          <small id="studio-gps-status" role="status" data-status="${status}">${V3UI.escapeHtml(message)}</small>
+        </div>
+        <div class="studio-gps-coordinates">
+          ${input("gps_longitude", "经度", 'type="number" min="-180" max="180" step="any"')}
+          ${input("gps_latitude", "纬度", 'type="number" min="-90" max="90" step="any"')}
+          ${input("gps_altitude", "海拔（米）", 'type="number" step="any"')}
+        </div>
+      </fieldset>
+      </div>
+    </section>`;
+  }
+
   function renderDeviceStep(state) {
     const row = currentRecipeRow(state);
     const allowed =
@@ -552,6 +621,7 @@
       state.ui.selectedDeviceId && V3Store.listCompanionPresetsForDevice
         ? V3Store.listCompanionPresetsForDevice(state.ui.selectedDeviceId)
         : [];
+    const preset = V3Store.getActiveCompanionPreset();
     if (!row) {
       return `<div class="form-banner error">请先在上一步选择平台规格</div>`;
     }
@@ -560,7 +630,7 @@
     }
     return `
       <div class="field">
-        <label>真机指纹 <span class="req">*</span></label>
+        <label for="studio-device">真机指纹 <span class="req">*</span></label>
         <select id="studio-device">
           <option value="">请选择真机</option>
           ${allowed
@@ -570,14 +640,17 @@
                 : d.displayName || d.device_model || d.name;
               return `<option value="${d.id}" ${
                 state.ui.selectedDeviceId === d.id ? "selected" : ""
-              }>${label}</option>`;
+              }>${V3UI.escapeHtml(label)}</option>`;
             })
             .join("")}
         </select>
       </div>
       <div class="field">
-        <label>配套预设</label>
+        <label for="studio-companion">配套预设</label>
         <select id="studio-companion" ${state.ui.selectedDeviceId ? "" : "disabled"}>
+          ${state.ui.cameraPresetId && !preset
+            ? '<option value="" selected disabled>所选配套预设已不可用，请重新选择</option>'
+            : ""}
           <option value="">${
             state.ui.selectedDeviceId
               ? companions.length
@@ -591,23 +664,26 @@
                 ? V3Store.presetDisplayName(p, companions)
                 : p.name || `#${p.id}`;
               return `<option value="${p.id}" ${
-                String(state.ui.cameraPresetId) === String(p.id) ? "selected" : ""
-              }>${label}</option>`;
+                String(preset?.id) === String(p.id) ? "selected" : ""
+              }>${V3UI.escapeHtml(label)}</option>`;
             })
             .join("")}
         </select>
-      </div>`;
+      </div>
+      ${preset ? renderPresetOverrides(preset) : ""}`;
   }
 
-  function renderStepBody(state, step, unit, avail, cost, shortfall, insufficient, overLimit, limit) {
+  function renderStepBody(state, step) {
     const recipe = state.ui.recipe;
-    const tierBtn = (tier, label, costLabel, desc) => {
+    const tierCard = (tier, label, costLabel, benefits) => {
       const active = recipe.tier === tier;
-      return `<button type="button" class="recipe-opt tier-opt ${active ? "active" : ""}" data-tier="${tier}">
-        <div class="plat">${label}</div>
-        <div class="tier">${costLabel}</div>
-        <div class="tier-desc">${desc}</div>
-      </button>`;
+      return `<div class="recipe-opt tier-opt ${active ? "active" : ""}">
+        <button type="button" class="tier-opt-heading" data-tier="${tier}" aria-pressed="${active}" aria-describedby="tier-benefits-${tier}">
+          <span class="plat">${label}</span>
+          <span class="tier">${costLabel}</span>
+        </button>
+        <ul id="tier-benefits-${tier}">${benefits.map((benefit) => `<li>${benefit}</li>`).join("")}</ul>
+      </div>`;
     };
 
     if (step === 1) {
@@ -621,53 +697,30 @@
         <h3>真机指纹</h3>
         ${renderDeviceStep(state)}`;
     }
-    if (step === 3) {
-      const costs = V3Store.TIER_COST || {};
-      return `
+    const costs = V3Store.TIER_COST || {};
+    return `
         <h3>引擎档位</h3>
         <p class="muted step-lead">按效果与积分成本选择处理档位。</p>
         <div class="tier-grid tier-grid-desc">
-          ${tierBtn(
+          ${tierCard(
             "standard",
             "Standard",
             `${costs.standard || 1} 积分/张`,
-            "未通过时自动免费重做 1 次；仍未通过则退回本张积分。适合日常上架、批量出图。"
+            ["适合日常上架和批量出图", "L1 未通过可免费重做一次，仍未通过退回本张积分"]
           )}
-          ${tierBtn(
+          ${tierCard(
             "pro",
             "Pro",
             `${costs.pro || 3} 积分/张`,
-            "适合主图/详情等对画质更敏感的场景。"
+            ["适合对画质更敏感的商品主图和详情图", "提供高保真处理及保真复核"]
           )}
-          ${tierBtn(
+          ${tierCard(
             "max",
             "MAX",
             `${costs.max || 5} 积分/张`,
-            "适合高客单、需验真留档的场景。"
+            ["适合高客单商品和验真留档", "提供外部双盲验真及分层报告"]
           )}
         </div>`;
-    }
-    return `
-      <h3>命名 / 确认提交</h3>
-      <p class="muted step-lead">确认命名模板与积分预估后提交本批。</p>
-      <div class="field"><label>命名模板</label><input id="naming" value="${state.ui.namingTemplate}" /></div>
-      <div class="cost-line"><span>可用</span><span>${avail}</span></div>
-      <div class="cost-line"><span>单价</span><span>${unit}</span></div>
-      <div class="cost-line"><span>本批预估</span><span>${cost}</span></div>
-      <div class="cost-line"><span>单批上限</span><span>${limit}</span></div>
-      ${overLimit ? `<div class="form-banner error" style="margin-top:8px">单批最多 ${limit} 张，请减少选中</div>` : ""}
-      ${
-        insufficient
-          ? `<div class="form-banner error" style="margin-top:8px">
-              <div>可用积分不足</div>
-              <div>可用 ${avail} · 需要 ${cost} · 还需 ${shortfall}</div>
-              <div class="toolbar" style="margin:8px 0 0">
-                <button class="btn btn-sm" type="button" data-action="trim-to-avail">减至可负担张数</button>
-                <button class="btn btn-sm btn-primary" type="button" data-action="billing">前往充值</button>
-              </div>
-            </div>`
-          : ""
-      }`;
   }
 
   function renderAssetStrip(assets, selected, limit) {
@@ -697,8 +750,6 @@
     const unit = unitCost(state);
     const avail = V3Store.availableCredits();
     const cost = selected.size * unit;
-    const shortfall = Math.max(0, cost - avail);
-    const insufficient = cost > avail && cost > 0;
     const limit = (V3Store.batchLimitForState && V3Store.batchLimitForState(state)) || 200;
     const overLimit = selected.size > limit;
     const hasAssets = assets.length > 0;
@@ -721,7 +772,7 @@
                 : inPreview
                   ? renderAssetStrip(assets, selected, limit)
                   : `<div class="studio-step-panel drawer-section">
-                       ${renderStepBody(state, step, unit, avail, cost, shortfall, insufficient, overLimit, limit)}
+                       ${renderStepBody(state, step)}
                      </div>`
             }
           </div>
@@ -816,6 +867,19 @@
 
   function bindStudio(root) {
     bindDropAndFiles(root);
+    const isoInput = root.querySelector("#studio-iso");
+    const isoError = root.querySelector("#studio-iso-error");
+    isoInput?.addEventListener("input", () => {
+      const message = global.V3PresetFormOptions.validateIsoOverride(isoInput.value);
+      isoError.textContent = message;
+      if (message) isoInput.setAttribute("aria-invalid", "true");
+      else isoInput.removeAttribute("aria-invalid");
+    });
+    const focusInvalidIso = () => {
+      if (isoInput?.getAttribute("aria-invalid") !== "true") return false;
+      isoInput.focus();
+      return true;
+    };
     root.querySelectorAll("[data-import-mode]").forEach((el) => {
       el.onclick = () => {
         importMode = el.getAttribute("data-import-mode");
@@ -837,6 +901,7 @@
     root.querySelectorAll("[data-goto-step]").forEach((el) => {
       el.addEventListener("click", () => {
         const n = Number(el.getAttribute("data-goto-step"));
+        if (n === MAX_STEP && focusInvalidIso()) return;
         if (n >= 0) V3Store.setWorkflowStep(n);
       });
     });
@@ -902,11 +967,24 @@
         if (!r.ok) V3App.toast(V3UI.userError(r) || r.message, "error");
       });
     }
-    const naming = root.querySelector("#naming");
-    if (naming) {
-      naming.addEventListener("change", () =>
-        V3Store.setNamingTemplate(naming.value.trim() || "{sku}_{channel}_{index}.jpg")
-      );
+    const overrideInputs = [...root.querySelectorAll("[data-preset-override]")];
+    for (const input of overrideInputs) {
+      input.addEventListener("input", () => V3Store.setBatchPresetOverride(input.dataset.presetOverride, input.value));
+    }
+    const gpsIp = root.querySelector("#studio-gps-ip");
+    if (gpsIp) {
+      const status = root.querySelector("#studio-gps-status");
+      gpsIp.addEventListener("input", () => {
+        const found = V3Store.lookupPresetIp(gpsIp.value);
+        const next = V3Store.getBatchPresetDetails(V3Store.getActiveCompanionPreset());
+        status.textContent = next.message;
+        status.dataset.status = next.status;
+        if (found) {
+          for (const input of overrideInputs.filter((field) => field.dataset.presetOverride.startsWith("gps_"))) {
+            input.value = next.values[input.dataset.presetOverride];
+          }
+        }
+      });
     }
 
     const runAction = (action) => {
@@ -1004,6 +1082,7 @@
             V3App.toast("请先选择真机指纹", "error");
             return;
           }
+          if (focusInvalidIso()) return;
         }
         V3Store.setWorkflowStep(Math.min(MAX_STEP, base + 1));
       } else if (action === "trim-to-avail" || action === "trim-modal") {

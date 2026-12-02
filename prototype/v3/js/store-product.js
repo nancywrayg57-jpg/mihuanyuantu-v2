@@ -374,10 +374,7 @@
     if (!batch) return { ok: false, message: "无批次" };
     const header = "sku,channel,index,status,result_file,refunded_credits,error_code";
     const rows = batch.tasks.map((t) => {
-      const name = (batch.namingTemplate || "{sku}_{channel}_{index}.jpg")
-        .replace("{sku}", t.sku)
-        .replace("{channel}", batch.platform)
-        .replace("{index}", String(t.index).padStart(2, "0"));
+      const name = S().outputFilenameForTask(batch, t);
       return [
         t.sku,
         batch.platform,
@@ -386,7 +383,10 @@
         t.status === "SUCCESS" ? name : "",
         t.refundedCredits || 0,
         t.error?.code || "",
-      ].join(",");
+      ].map((value) => {
+        const text = String(value ?? "");
+        return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+      }).join(",");
     });
     const body = [header, ...rows].join("\n");
     const state = S().getState();

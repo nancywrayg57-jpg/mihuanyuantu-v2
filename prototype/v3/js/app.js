@@ -185,6 +185,7 @@
   function mountPage(main, routeKey, parts) {
     if (routeKey === "home") V3Views.home.render(main);
     else if (routeKey === "studio") V3Views.studio.render(main);
+    else if (routeKey === "settings") V3Views.settings.render(main);
     else if (routeKey === "batch" || parts[0] === "batch") V3Views.batch.render(main, parts[1]);
     else if (routeKey === "review" || parts[0] === "review") {
       const batchId = parts[1] || (V3Store.getActiveBatch() && V3Store.getActiveBatch().id);

@@ -2035,24 +2035,176 @@ input.search-fixed[type="search"] {
 }
 
 .tier-grid-desc {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+  max-width: 600px;
 }
 
 .recipe-opt.tier-opt {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-self: stretch;
+  aspect-ratio: 1 / 1.05;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 14px;
 }
 
-.recipe-opt .tier-desc {
-  margin-top: 8px;
+.tier-opt-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.tier-opt-heading::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  content: "";
+}
+
+.tier-opt-heading:focus-visible {
+  outline: none;
+}
+
+.tier-opt-heading:focus-visible::after {
+  outline: 2px solid var(--accent-on-dark);
+  outline-offset: 3px;
+}
+
+.tier-opt ul {
+  margin: 0;
+  padding-inline-start: 16px;
+  list-style: disc outside;
   font-size: 12px;
   line-height: 1.55;
   color: var(--text-on-dark-muted);
-  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
-.recipe-opt.active .tier-desc {
-  color: var(--text-on-dark);
+.tier-opt li + li {
+  margin-top: 4px;
+}
+
+.dict-candidate-input {
+  width: min(100%, 320px);
+  min-width: 180px;
+}
+
+.studio-cart-warning {
+  margin: 0;
+}
+
+.studio-cart-warning .toolbar {
+  margin: 8px 0 0;
+}
+
+.studio-settings-reminders {
+  font-size: var(--font-size-sm);
+  color: var(--text-on-dark-muted);
+}
+
+.studio-settings-reminders p {
+  margin: 6px 0;
+}
+
+.studio-settings-reminders a {
+  color: var(--accent-on-dark);
+}
+
+.studio-preset-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  margin-top: 16px;
+}
+
+.studio-gps-fields {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px 0;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-md);
+}
+
+.studio-gps-fields legend {
+  padding: 0 5px;
+}
+
+.studio-gps-coordinates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#studio-iso-error,
+.studio-gps-fields [role="status"][data-status="error"] {
+  color: #ffad9f;
+}
+
+.studio-preset-fields #studio-iso[aria-invalid="true"] {
+  border-color: #ffad9f;
+}
+
+.studio-gps-fields [role="status"][data-status="ok"] {
+  color: var(--accent-on-dark);
+}
+
+.account-output-settings {
+  width: min(100%, 560px);
+}
+
+.settings-field {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-field .section-title-with-help {
+  margin-bottom: 8px;
+}
+
+.settings-field .section-title-with-help label {
+  margin: 0;
+}
+
+.settings-field-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-field-controls input {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-field-controls button {
+  flex: none;
+}
+
+.settings-name-example,
+.settings-field small {
+  margin-top: 6px;
+  font-size: var(--font-size-xs);
+}
+
+.settings-name-example code {
+  margin-inline-start: 4px;
+  overflow-wrap: anywhere;
+}
+
+.settings-field small:not([hidden]) {
+  display: block;
 }
 
 .report-verify-layer {
@@ -3457,6 +3609,13 @@ input.search-fixed[type="search"] {
   background: var(--bg-canvas-elevated);
   border-color: var(--border-dark);
   color: var(--text-on-dark);
+}
+.studio-layout .tier-opt.active,
+.studio-layout .tier-opt:hover {
+  border-color: var(--accent-on-dark);
+}
+.studio-layout .tier-opt.active {
+  background: rgba(61, 186, 149, 0.16);
 }
 .studio-layout .sim-note {
   color: var(--text-on-dark-muted);
