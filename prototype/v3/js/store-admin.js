@@ -4,6 +4,8 @@
 (function (global) {
   const S = () => global.V3Store;
   const DEMO_TOTP = "123456";
+  const basePresets = global.V3_CAMERA_PRESETS_405?.slice();
+  let loadedPresetState;
 
   const DEMO_ACCOUNTS = [
     {
@@ -735,6 +737,16 @@
         if (!keys.has(x.key)) state.systemDict.push(x);
       });
     }
+    const presetOptions = global.V3PresetFormOptions;
+    for (const [field, { key, defaults, note }] of Object.entries(presetOptions?.dictionary || {})) {
+      const row = state.systemDict.find((entry) => entry.key === key);
+      if (!row) {
+        state.systemDict.push({ key, value: defaults.join(", "), note, category: "拍摄参数" });
+      } else if (field === "iso") {
+        row.value = presetOptions.dictionaryValues(field, row.value).join(", ");
+        row.note = note;
+      }
+    }
     if (!Array.isArray(state.systemLogs)) {
       state.systemLogs = [
         { at: nowIso(), level: "INFO", actor: "system", message: "系统启动完成" },
@@ -743,6 +755,18 @@
       ];
     }
     if (!state.cameraPresetState) state.cameraPresetState = {};
+    if (basePresets && loadedPresetState !== state.cameraPresetState) {
+      loadedPresetState = state.cameraPresetState;
+      const stored = new Map(Object.values(loadedPresetState).filter((entry) => entry?.preset).map(({ preset }) => [String(preset.id), preset]));
+      const catalog = basePresets.map((preset) => {
+        const key = String(preset.id);
+        const edited = stored.get(key);
+        stored.delete(key);
+        return edited || preset;
+      });
+      const added = [...stored.values()].sort((a, b) => Number(b.id) - Number(a.id));
+      global.V3_CAMERA_PRESETS_405.splice(0, global.V3_CAMERA_PRESETS_405.length, ...added, ...catalog);
+    }
     (state.deviceTemplates || []).forEach((d) => {
       if (!d.device_brand) {
         if (/iphone|apple/i.test(d.device_model || d.name || "")) d.device_brand = "Apple";
@@ -996,6 +1020,35 @@
       type: e.type || null,
     });
     if (state.systemLogs.length > 200) state.systemLogs.length = 200;
+  }
+
+  function updateSystemDictionary(key, value) {
+    const state = S().getState();
+    const session = state.session;
+    if (session?.role !== "rp_admin" || !session.totpBound || !session.totpVerified) {
+      return { ok: false, message: "仅已验证的管理员可维护字典" };
+    }
+    const row = state.systemDict.find((entry) => entry.key === key);
+    if (!row) return { ok: false, message: "字典项不存在" };
+    const config = global.V3PresetFormOptions;
+    const field = Object.keys(config.dictionary).find((field) => config.dictionary[field].key === key);
+    if (field) {
+      const result = config.parseDictionary(field, value);
+      if (!result.ok) return result;
+      value = result.values.join(", ");
+    }
+    const previousValue = row.value;
+    const previousLogs = state.systemLogs.slice();
+    row.value = value;
+    pushSystemLog({ type: "DICT_UPDATE", message: `更新字典 ${key}=${row.value}` });
+    try {
+      S().emit({ requireCurrent: true });
+    } catch {
+      row.value = previousValue;
+      state.systemLogs = previousLogs;
+      return { ok: false, message: "保存失败，请刷新后重试" };
+    }
+    return { ok: true };
   }
 
   function pushAdminLedger(entry) {
@@ -1440,6 +1493,7 @@
     const matrix = {
       home: ["rp_merchant", "rp_admin", "rp_order_support", "rp_tech_support"],
       studio: ["rp_merchant"],
+      settings: ["rp_merchant"],
       batch: ["rp_merchant"],
       review: ["rp_merchant"],
       billing: ["rp_merchant"],
@@ -1478,6 +1532,7 @@
         { route: "library", label: "产品图片" },
         { route: "tickets", label: "我的工单" },
         { route: "billing", label: "账户充值" },
+        { route: "settings", label: "全局设置" },
       ];
       if (!session || session.isOwner !== false) {
         items.push({ route: "team", label: "子账号管理" });
@@ -1570,6 +1625,7 @@
     if (session && isStaff(session.role)) {
       session.totpVerified = false;
     }
+    ensureAdminShape(state);
     S().emit();
   }
 
@@ -1918,7 +1974,65 @@
     return { ok: true, recipe: row };
   }
 
-  /** 新增配套预设（内存写入 V3_CAMERA_PRESETS_405；非 AI 字段） */
+  function validatePresetParameters({ iso, white_balance }) {
+    const config = global.V3PresetFormOptions;
+    if (iso != null && iso !== "" && !config.isValidIso(iso)) {
+      return config.ISO_RULE_MESSAGE;
+    }
+    if (config && iso != null && iso !== "" && !config.dictionaryValues("iso").includes(String(Number(iso)))) {
+      return "请选择字典中的 ISO";
+    }
+    if (config && white_balance && !config.dictionaryValues("white_balance").includes(white_balance)) {
+      return "请选择字典中的白平衡";
+    }
+    return null;
+  }
+
+  function savePreset(row, index) {
+    const state = S().getState();
+    const list = global.V3_CAMERA_PRESETS_405;
+    const session = state.session;
+    if (session?.role !== "rp_admin" || !session.totpBound || !session.totpVerified) {
+      return { ok: false, message: "仅已验证的管理员可维护配套预设" };
+    }
+    const key = String(row.id);
+    const previous = state.cameraPresetState[key];
+    const previousRow = list[index];
+    const previousLogs = state.systemLogs.slice();
+    if (index < 0) list.unshift(row);
+    else list[index] = row;
+    state.cameraPresetState[key] = { enabled: true, ...previous, preset: row };
+    pushSystemLog({ type: index < 0 ? "PRESET_CREATE" : "PRESET_UPDATE", message: `${index < 0 ? "新增" : "编辑"}配套预设 ${row.name}` });
+    try {
+      S().emit({ requireCurrent: true });
+    } catch {
+      if (index < 0) list.shift();
+      else list[index] = previousRow;
+      if (previous) state.cameraPresetState[key] = previous;
+      else delete state.cameraPresetState[key];
+      state.systemLogs = previousLogs;
+      return { ok: false, message: "保存失败，请刷新后重试" };
+    }
+    return { ok: true, preset: row };
+  }
+
+  function updatePreset(id, input = {}) {
+    const list = global.V3_CAMERA_PRESETS_405;
+    const index = list?.findIndex((preset) => String(preset.id) === String(id)) ?? -1;
+    if (index < 0) return { ok: false, message: "预设不存在" };
+    const row = { ...list[index] };
+    const name = String(input.name ?? row.name ?? "").trim();
+    if (!name) return { ok: false, message: "请填写预设名称" };
+    const error = validatePresetParameters(input);
+    if (error) return { ok: false, message: error };
+    row.name = name;
+    if (input.description != null) row.description = input.description;
+    if (input.iso != null && input.iso !== "") row.iso = Number(input.iso);
+    if (input.white_balance) row.white_balance = input.white_balance;
+    return savePreset(row, index);
+  }
+
+  /** 新增配套预设 */
   function addPreset(input = {}) {
     const state = S().getState();
     ensureAdminShape(state);
@@ -1940,6 +2054,8 @@
     if (!camera_make) return { ok: false, message: "请填写品牌" };
     if (!camera_model) return { ok: false, message: "请填写型号" };
     if (iso === "") return { ok: false, message: "请填写 ISO" };
+    const parameterError = validatePresetParameters(input);
+    if (parameterError) return { ok: false, message: parameterError };
     if (!shutter_speed) return { ok: false, message: "请填写快门" };
     if (aperture === "") return { ok: false, message: "请填写光圈" };
     if (focal_length === "") return { ok: false, message: "请填写焦距" };
@@ -2037,12 +2153,7 @@
       copyright: input.copyright || null,
     };
 
-    list.unshift(row);
-    if (!state.cameraPresetState) state.cameraPresetState = {};
-    state.cameraPresetState[String(id)] = { enabled: true };
-    pushAdminLedger({ type: "PRESET_CREATE", presetId: id, note: `新增配套预设 ${name}` });
-    S().emit();
-    return { ok: true, preset: row };
+    return savePreset(row, -1);
   }
 
   // —— Monitor PG-011 ——
@@ -2199,6 +2310,8 @@
     toggleRecipe,
     addRecipe,
     addPreset,
+    updatePreset,
+    validatePresetParameters,
     recipeDefaultsForPlatform,
     setEgress,
     injectMonitorAlert,
@@ -2240,6 +2353,7 @@
     freezeTenant,
     unfreezeTenant,
     pushSystemLog,
+    updateSystemDictionary,
     isCreditLedgerEntry,
     CREDIT_LEDGER_TYPES,
   });

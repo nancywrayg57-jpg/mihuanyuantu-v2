@@ -2,7 +2,7 @@
   const pages = { accounts: 1, dict: 1, logs: 1 };
   let tab = "profile";
   let dictCat = "all";
-  const DICT_CATS = ["计费", "批处理", "引擎", "其它"];
+  const DICT_CATS = ["计费", "批处理", "引擎", "拍摄参数", "其它"];
 
   function allowedTabs(role) {
     const tabs = [{ id: "profile", label: "个人设置" }];
@@ -132,9 +132,11 @@
                     .map(
                       (d) => `<tr>
                         <td><span class="pill pill-muted">${d.category || "其它"}</span></td>
-                        <td><code>${d.key}</code></td>
-                        <td><input class="inline-num" style="width:100px" data-dict-val="${d.key}" value="${d.value}" /></td>
-                        <td>${d.note || "—"}</td>
+                        <td><code>${V3UI.escapeHtml(d.key)}</code></td>
+                        <td>${d.category === "拍摄参数"
+                          ? `<textarea rows="3" class="dict-candidate-input" data-dict-val="${V3UI.escapeHtml(d.key)}" aria-label="${V3UI.escapeHtml(d.note)}">${V3UI.escapeHtml(d.value)}</textarea>`
+                          : `<input class="inline-num" style="width:100px" data-dict-val="${V3UI.escapeHtml(d.key)}" value="${V3UI.escapeHtml(d.value)}" />`}</td>
+                        <td>${V3UI.escapeHtml(d.note || "—")}${d.category === "拍摄参数" ? "<br><small>用逗号或换行分隔</small>" : ""}</td>
                         <td class="ops-cell"><div class="cell-actions">
                           <button class="btn btn-sm btn-primary" type="button" data-save-dict="${d.key}">保存</button>
                         </div></td>
@@ -258,21 +260,10 @@
       btn.onclick = () => {
         const key = btn.getAttribute("data-save-dict");
         const input = root.querySelector(`[data-dict-val="${key}"]`);
-        const row = (V3Store.getState().systemDict || []).find((d) => d.key === key);
-        if (row && input) {
-          row.value = input.value;
-          if (V3Store.pushSystemLog) {
-            V3Store.pushSystemLog({
-              type: "DICT_UPDATE",
-              level: "INFO",
-              actor: session.email,
-              message: `更新字典 ${key}=${row.value}`,
-            });
-          }
-          V3Store.emit();
-          V3App.toast("字典已保存", "ok");
-          render(root);
-        }
+        if (!input) return;
+        const result = V3Store.updateSystemDictionary(key, input.value);
+        V3App.toast(result.ok ? "字典已保存" : V3UI.userError(result) || result.message, result.ok ? "ok" : "error");
+        if (result.ok) render(root);
       };
     });
     const saveProf = root.querySelector("#prof-save");

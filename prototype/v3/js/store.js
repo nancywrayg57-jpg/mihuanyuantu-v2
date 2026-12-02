@@ -84,7 +84,6 @@
       ui: {
         selectedAssetIds: [],
         recipe: { platform: "amazon", tier: "standard" },
-        namingTemplate: "{sku}_{channel}_{index}.jpg",
         lastCreditError: null,
       },
     };
@@ -119,9 +118,25 @@
     catch { return false; }
   }
 
+  function storedAccountOutputSettings(raw) {
+    return raw === null ? undefined : JSON.parse(raw)?.accountOutputSettings;
+  }
+
+  function getAccountOutputSettings() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved === loadedStorage ? state.accountOutputSettings : storedAccountOutputSettings(saved);
+  }
+
   function emit({ requireCurrent = false } = {}) {
-    if (requireCurrent && !isStorageCurrent()) {
-      throw Object.assign(new Error("Prototype storage changed"), { code: "STORAGE_CONFLICT" });
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved !== loadedStorage) {
+      if (requireCurrent) {
+        throw Object.assign(new Error("Prototype storage changed"), { code: "STORAGE_CONFLICT" });
+      }
+      // 普通操作不可把其他标签页更新或重置的账号设置覆盖回旧值。
+      const latest = storedAccountOutputSettings(saved);
+      if (latest === undefined) delete state.accountOutputSettings;
+      else state.accountOutputSettings = latest;
     }
     const raw = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, raw);
@@ -251,6 +266,7 @@
 
   function resetDemoData() {
     const session = state.session;
+    global.V3Store.clearBatchPresetOverrides?.(true);
     state = defaultState();
     state.session = session;
     emit();
@@ -464,6 +480,7 @@
     state.assets = [];
     state.ui.selectedAssetIds = [];
     if (state.ui) state.ui.workflowStep = 0;
+    global.V3Store.clearBatchPresetOverrides?.();
     emit();
     return { ok: true };
   }
@@ -507,11 +524,6 @@
 
   function setTier(tier) {
     setRecipe(state.ui.recipe?.platform, tier);
-  }
-
-  function setNamingTemplate(tpl) {
-    state.ui.namingTemplate = tpl;
-    emit();
   }
 
   function createBatch() {
@@ -572,7 +584,7 @@
       sse: "connected",
       platform: recipe.platform,
       tier: recipe.tier,
-      namingTemplate: state.ui.namingTemplate,
+      namingTemplate: global.V3Store.getAccountSettings?.().namingTemplate || "{sku}_{channel}_{index}.jpg",
       tasks,
       progress: 0,
       releaseEvents: [],
@@ -834,6 +846,7 @@
     subscribe,
     getState,
     isStorageCurrent,
+    getAccountOutputSettings,
     availableCredits,
     login,
     logout,
@@ -853,7 +866,6 @@
     setRecipe,
     setPlatform,
     setTier,
-    setNamingTemplate,
     createBatch,
     updateBatch,
     getBatch,

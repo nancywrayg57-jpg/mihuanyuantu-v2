@@ -22,6 +22,8 @@ function fixture(target = '800×800') {
   context.V3Ids = { make: (prefix) => `${prefix}-${++sequence}` };
   context.V3Store = {
     getState: () => state, emit() {}, createBatch() {},
+    isStorageCurrent: () => true,
+    getAccountOutputSettings: () => state.accountOutputSettings,
     availableCredits: () => state.credits.free_trial,
     listAllowedDevicesForRecipe: () => [device],
     getBatch: (id) => state.batches.find((b) => b.id === id),
@@ -34,7 +36,7 @@ function fixture(target = '800×800') {
     maybeFinalize(b) { if (b.tasks.every((t) => ['SUCCESS', 'FAILED'].includes(t.status))) b.status = b.tasks.some((t) => t.status === 'FAILED') ? 'FAILED' : 'SUCCESS'; },
   };
   vm.createContext(context);
-  for (const name of ['store-fulldemo.js', 'mock-engine.js']) {
+  for (const name of ['data/preset-form-options.js', 'store-fulldemo.js', 'mock-engine.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', name), 'utf8'), context, { filename: name });
   }
   const store = context.V3Store;
@@ -92,11 +94,11 @@ test('an explicitly selected disabled recipe cannot reserve credits or fall back
   assert.equal(f.state.ui.recipe.recipeId, 'selected');
 });
 
-function demoStore(initial, modules = []) {
+function demoStore(initial, modules = [], storage) {
   let raw = JSON.stringify(initial);
   const context = {
     console,
-    localStorage: { getItem: () => raw, setItem: (_key, value) => { raw = value; } },
+    localStorage: storage || { getItem: () => raw, setItem: (_key, value) => { raw = value; } },
   };
   context.window = context;
   vm.createContext(context);
@@ -105,6 +107,233 @@ function demoStore(initial, modules = []) {
   }
   return context.V3Store;
 }
+
+test('studio reads settings saved in another tab and ordinary import preserves saves and resets', () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  const openTab = () => demoStore({}, ['store-admin.js', 'store-fulldemo.js', 'store-product.js'], storage);
+  const settings = openTab();
+  settings.login('merchant@demo.mhyt', 'Demo@2026');
+  const state = settings.getState();
+  const recipe = state.recipes.find((row) => row.enabled !== false && row.platform === 'amazon');
+  const device = settings.listAllowedDevicesForRecipe(recipe.id)[0];
+  assert.ok(device);
+  state.ui.recipe = { platform: 'amazon', recipeId: recipe.id, tier: 'standard' };
+  state.ui.selectedDeviceId = device.id;
+  settings.ingestSimulatedFiles(['existing.png']);
+  const studio = openTab();
+  const initial = studio.getState();
+  assert.equal(studio.getAccountSettings().artist, '');
+  assert.equal(settings.saveAccountSettings({ artist: 'Persistence Check' }).ok, true);
+  assert.equal(studio.getAccountSettings().artist, 'Persistence Check');
+  const saved = storage.getItem(studio.STORAGE_KEY);
+  const beforeCredits = JSON.stringify(initial.credits);
+  assert.equal(studio.createBatch().code, 'STORAGE_CONFLICT');
+  assert.equal(initial.batches.length, 0);
+  assert.equal(JSON.stringify(initial.credits), beforeCredits);
+  assert.equal(storage.getItem(studio.STORAGE_KEY), saved);
+
+  studio.ingestSimulatedFiles(['unrelated-demo.png']);
+  const refreshed = openTab();
+  assert.equal(refreshed.getState().assets.length, 2);
+  assert.equal(refreshed.getAccountSettings().artist, 'Persistence Check');
+  const built = studio.createBatch();
+  assert.equal(built.ok, true, built.message);
+  assert.equal(initial.batches[0].outputSettings.artist, 'Persistence Check');
+  assert.equal(initial.batches[0].tasks[0].captureExif.Artist, 'Persistence Check');
+
+  const reset = openTab();
+  reset.resetDemoData();
+  assert.equal(studio.getAccountSettings().artist, '');
+  studio.ingestSimulatedFiles(['after-reset.png']);
+  const afterReset = openTab();
+  assert.equal(afterReset.getAccountSettings().artist, '');
+  assert.equal(Object.hasOwn(afterReset.getState(), 'accountOutputSettings'), false);
+});
+
+test('preview and submission resolve the current companion preset instead of its cached selection', () => {
+  const f = fixture();
+  const active = { id: 'linked', iso: '50', aperture: '2' };
+  f.state.ui.cameraPresetId = active.id;
+  f.state.ui.cameraPreset = { ...active, iso: '1000' };
+  let enabled = true;
+  f.store.listCompanionPresetsForDevice = () => enabled ? [active] : [];
+  const preset = f.store.getActiveCompanionPreset();
+  assert.equal(f.store.getBatchPresetDetails(preset).values.iso, '50');
+  const batch = f.create();
+  assert.equal(batch.tasks[0].captureExif.ISO, '50');
+  assert.equal(batch.cameraPreset.iso, '50');
+  enabled = false;
+  const beforeCredits = JSON.stringify(f.state.credits);
+  assert.equal(f.store.getActiveCompanionPreset(), null);
+  assert.equal(f.store.createBatch().code, 'COMPANION_INVALID');
+  assert.equal(JSON.stringify(f.state.credits), beforeCredits);
+});
+
+test('a storage conflict at the final batch write restores credits, ledger, and draft', () => {
+  const f = fixture();
+  f.state.ledger = [{ id: 'initial' }];
+  f.store.setBatchPresetOverride('iso', '100');
+  const original = JSON.stringify({ credits: f.state.credits, ledger: f.state.ledger });
+  f.store.emit = ({ requireCurrent }) => {
+    assert.equal(requireCurrent, true);
+    throw Object.assign(new Error('Concurrent change'), { code: 'STORAGE_CONFLICT' });
+  };
+  assert.equal(f.store.createBatch().code, 'STORAGE_CONFLICT');
+  assert.equal(f.state.batches.length, 0);
+  assert.equal(JSON.stringify({ credits: f.state.credits, ledger: f.state.ledger }), original);
+  assert.equal(f.store.getBatchPresetDetails(null).values.iso, '100');
+});
+
+test('account settings isolate same-tenant accounts and inherit only owner-marked templates', () => {
+  const store = demoStore({ ui: { namingTemplate: 'old-{sku}.jpg' } }, ['store-admin.js', 'store-fulldemo.js']);
+  const state = store.getState();
+  store.login('merchant@demo.mhyt', 'Demo@2026');
+  assert.equal(store.getAccountSettings().namingTemplate, '{sku}_{channel}_{index}.jpg');
+  state.ui.namingTemplateOwner = { email: 'merchant@demo.mhyt', tenantId: 'ten_01' };
+  assert.equal(store.getAccountSettings().namingTemplate, 'old-{sku}.jpg');
+  const settings = { namingTemplate: 'owner-{sku}.jpg', captureDate: '2026-01-01', artist: '作者甲', copyright: '' };
+  assert.equal(store.saveAccountSettings(settings).ok, true);
+  store.login('ops1@tenant.demo', 'Demo@2026');
+  assert.equal(store.getAccountSettings().namingTemplate, '{sku}_{channel}_{index}.jpg');
+  assert.equal(store.getAccountSettings().artist, '');
+  assert.equal(store.saveAccountSettings({ namingTemplate: 'ops-{index}.jpg', copyright: '权利人乙' }).ok, true);
+  store.login('merchant@demo.mhyt', 'Demo@2026');
+  assert.deepEqual(JSON.parse(JSON.stringify(store.getAccountSettings())), settings);
+  assert.equal(store.saveAccountSettings({ captureDate: '2999-01-01' }).ok, false);
+  assert.equal(store.saveAccountSettings({ captureDate: '2026-02-30' }).ok, false);
+  assert.equal(store.getAccountSettings().captureDate, '2026-01-01');
+  const instant = new Date('2026-12-02T02:00:00Z');
+  state.tenants[0].default_timezone = 'America/Los_Angeles';
+  assert.equal(store.settingsDateLimit(instant), '2026-12-01');
+  state.tenants[0].default_timezone = 'Asia/Shanghai';
+  assert.equal(store.settingsDateLimit(instant), '2026-12-02');
+});
+
+test('batch preset defaults update separately from overrides and IP lookup preserves the proper fields', () => {
+  const f = fixture();
+  const a = { id: 1, iso: 200, white_balance: 'Auto', gps_latitude: 20, gps_longitude: 30, gps_altitude: 90 };
+  const b = { id: 2, iso: 400, white_balance: 'Cloudy', gps_latitude: 25, gps_longitude: 31, gps_altitude: 120 };
+  assert.equal(f.store.getBatchPresetDetails(a).values.iso, 200);
+  f.store.setBatchPresetOverride('white_balance', 'Daylight');
+  assert.equal(f.store.lookupPresetIp('203.0.113.10'), true);
+  assert.equal(f.store.getBatchPresetDetails(b).values.iso, 400);
+  assert.equal(f.store.getBatchPresetDetails(b).values.white_balance, 'Daylight');
+  assert.equal(f.store.getBatchPresetDetails(b).values.gps_altitude, 12);
+  assert.equal(f.store.lookupPresetIp('198.51.100.20'), true);
+  assert.equal(f.store.getBatchPresetDetails(b).values.gps_altitude, '');
+  assert.equal(f.store.lookupPresetIp('192.0.2.30'), false);
+  assert.equal(f.store.getBatchPresetDetails(b).values.gps_altitude, '');
+  assert.equal(f.store.getBatchPresetDetails(b).values.gps_longitude, 114.0579);
+  f.store.setBatchPresetOverride('gps_altitude', '-4');
+  assert.equal(f.store.getBatchPresetDetails(a).values.gps_altitude, '-4');
+  f.store.setBatchPresetOverride('gps_altitude', '');
+  assert.equal(f.store.getBatchPresetDetails(a).values.gps_altitude, '');
+  f.store.setBatchPresetOverride('white_balance', '');
+  assert.equal(f.store.getBatchPresetDetails(b).values.white_balance, 'Cloudy');
+});
+
+test('ISO overrides follow dictionary bounds and use multiples of ten while legacy presets remain intact', () => {
+  const f = fixture();
+  const preset = { id: 'legacy-iso', iso: 1600 };
+  f.store.listCompanionPresetsForDevice = () => [preset];
+  f.state.ui.cameraPresetId = preset.id;
+  const options = f.context.V3PresetFormOptions;
+  assert.ok(options.dictionaryValues('iso').every((value) => Number(value) % 10 === 0));
+  assert.match(options.parseDictionary('iso', '100, 333').message, /以 0 结尾/);
+  f.state.systemDict = [{ key: 'preset.iso.options', value: '800, 333, 100, 120' }];
+  assert.deepEqual(Array.from(options.dictionaryValues('iso')), ['800', '100', '120']);
+  for (const invalid of ['90', '810']) {
+    f.store.setBatchPresetOverride('iso', invalid);
+    assert.match(f.store.createBatch().message, /100 至 800/);
+  }
+  for (const invalid of ['333', '100.5', '1e2']) {
+    f.store.setBatchPresetOverride('iso', invalid);
+    assert.equal(f.store.createBatch().message, '请输入规范的ISO值');
+  }
+  assert.equal(f.state.batches.length, 0);
+  assert.equal(f.state.credits.frozen, 0);
+  f.store.setBatchPresetOverride('iso', '');
+  assert.equal(f.create().tasks[0].captureExif.ISO, 1600);
+  f.store.setBatchPresetOverride('iso', '330');
+  assert.equal(f.create().tasks[0].captureExif.ISO, 330);
+});
+
+test('filename preview, new snapshots and legacy export each use their recorded naming rules', () => {
+  const f = fixture();
+  f.state.session = { role: 'rp_merchant', email: 'test@demo', tenantName: 'Demo' };
+  const resolve = f.store.resolveNamingTemplate;
+  const template = '{sku}_{channel}_{index}-{sku}.jpg';
+  assert.equal(resolve(template).filename, 'SKU-1001_amazon_01-SKU-1001.jpg');
+  assert.equal(resolve(template, { sku: '$&', channel: 'amazon', index: 12 }).filename, '$&_amazon_12-$&.jpg');
+  assert.match(f.store.saveAccountSettings({ namingTemplate: '{wrong}-{typo}.jpg' }).message, /\{wrong\}、\{typo\}/);
+  assert.match(resolve('{sku.jpg').message, /花括号/);
+  assert.equal(f.store.saveAccountSettings({ namingTemplate: template }).ok, true);
+  const first = f.create();
+  assert.equal(first.tasks[0].resultFilename, 'SKU_amazon_01-SKU.jpg');
+  assert.equal(f.store.saveAccountSettings({ namingTemplate: 'next-{index}.jpg' }).ok, true);
+  assert.equal(f.create().tasks[0].resultFilename, 'next-01.jpg');
+  assert.equal(f.store.outputFilenameForTask(first, first.tasks[0]), 'SKU_amazon_01-SKU.jpg');
+  const legacyTask = { sku: 'SKU', index: 1 };
+  assert.equal(f.store.outputFilenameForTask({ namingTemplate: template, platform: 'amazon' }, legacyTask), 'SKU_amazon_01-{sku}.jpg');
+});
+
+test('submit snapshots settings and overrides and keeps dates ordered by material order', () => {
+  const f = fixture();
+  f.state.session = { role: 'rp_merchant', email: 'test@demo', tenantName: 'Demo' };
+  f.device.sample_exif.Artist = 'source artist';
+  f.device.sample_exif.Copyright = 'source copyright';
+  f.device.sample_exif.GPSAltitude = 55;
+  const preset = { id: 'p', author: 'preset artist', copyright: 'preset copyright', gps_altitude: 80 };
+  f.store.listCompanionPresetsForDevice = () => [preset];
+  f.state.ui.cameraPresetId = preset.id;
+  f.state.assets.push({ id: 'asset2', sku: 'SKU2', name: 'second.jpg' });
+  f.state.ui.selectedAssetIds.unshift('asset2');
+  f.context.Math = Object.create(Math);
+  f.context.Math.random = (() => { const values = [0, 0.99999]; return () => values.shift() ?? 0; })();
+  assert.equal(f.store.saveAccountSettings({ captureDate: '2026-01-01', namingTemplate: 'test-{index}.jpg', artist: '甲' }).ok, true);
+  f.store.setBatchPresetOverride('iso', 330);
+  f.store.lookupPresetIp('198.51.100.20');
+  const batch = f.create();
+  assert.equal(batch.captureTimeSource, 'account');
+  assert.equal(batch.namingTemplate, 'test-{index}.jpg');
+  assert.equal(batch.tasks[0].name, 'photo.jpg');
+  assert.equal(batch.tasks[1].name, 'second.jpg');
+  assert.equal(batch.tasks[0].captureExif.DateTimeOriginal, '2026:01:01 00:00:00');
+  assert.equal(batch.tasks[1].captureExif.DateTimeOriginal, '2026:01:01 23:59:00');
+  for (const task of batch.tasks) {
+    assert.equal(task.captureExif.Artist, '甲');
+    assert.equal(task.captureExif.ISO, 330);
+    assert.equal(task.captureExif.GPSLongitude, 114.0579);
+    assert.equal(Object.hasOwn(task.captureExif, 'GPSAltitude'), false);
+    assert.equal(Object.hasOwn(task.captureExif, 'Copyright'), false);
+  }
+  assert.equal(f.store.getBatchPresetDetails(preset).values.gps_altitude, 80);
+  assert.equal(f.store.saveAccountSettings({ namingTemplate: 'next-{sku}.jpg', copyright: '乙' }).ok, true);
+  f.state.ui.cameraPresetId = null;
+  const next = f.create();
+  assert.equal(next.captureTimeSource, 'sample');
+  assert.equal(next.namingTemplate, 'next-{sku}.jpg');
+  assert.equal(next.tasks[0].captureExif.Copyright, '乙');
+  assert.equal(Object.hasOwn(next.tasks[0].captureExif, 'Artist'), false);
+  assert.equal(batch.outputSettings.artist, '甲');
+  assert.equal(batch.presetOverrides.iso, 330);
+  assert.equal(batch.tasks[0].captureExif.DateTimeOriginal, '2026:01:01 00:00:00');
+});
+
+test('automatic capture day prioritizes the selected preset over the sample', () => {
+  const f = fixture();
+  const preset = { datetime_original: '2025:08:09 11:15:40' };
+  const automatic = f.store.buildBatchShootExif({ device: f.device, companionPreset: preset, count: 1 });
+  assert.equal(automatic.captureTimeSource, 'preset');
+  assert.match(automatic.perTask[0].DateTimeOriginal, /^2025:08:09 \d{2}:\d{2}:00$/);
+  const inherited = f.store.buildBatchShootExif({ device: f.device, companionPreset: null, count: 1 });
+  assert.equal(inherited.captureTimeSource, 'sample');
+  assert.match(inherited.perTask[0].DateTimeOriginal, /^2026:11:24 \d{2}:\d{2}:00$/);
+});
 
 test('legacy failed tasks without a snapshot refuse single and bulk retries without mutations', () => {
   const store = demoStore({

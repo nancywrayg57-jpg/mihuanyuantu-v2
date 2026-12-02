@@ -89,6 +89,7 @@ paths:
             batchId: b.id,
             sku: t.sku,
             name: t.name,
+            resultFilename: t.resultFilename,
             platform: b.platform,
             tier: b.tier,
             thumb: t.resultThumb || t.thumb,

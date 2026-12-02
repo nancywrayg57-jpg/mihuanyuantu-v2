@@ -191,6 +191,9 @@
   }
 
   function openAddPresetDialog(root) {
+    const { dictionaryValues } = global.V3PresetFormOptions;
+    const isoOptions = dictionaryValues("iso");
+    const whiteBalanceOptions = dictionaryValues("white_balance");
     const fields = [
       { type: "section", label: "基本信息" },
       presetFormField("name", "预设名称", "text", { required: true, placeholder: "如 iPhone 15 Pro · 室内人像" }),
@@ -218,13 +221,13 @@
         ],
       },
       { type: "section", label: "拍摄参数" },
-      presetFormField("iso", "ISO", "select", { required: true, value: "100" }),
+      presetFormField("iso", "ISO", "select", { required: true, value: isoOptions.includes("100") ? "100" : isoOptions[0] }),
       presetFormField("shutter_speed", "快门", "select", { required: true, value: "1/125" }),
       presetFormField("aperture", "光圈", "select", { required: true, value: "2.8" }),
       presetFormField("focal_length", "焦距", "select", { required: true, value: "6.0" }),
       presetFormField("focal_length_equiv", "等效焦距", "select", { value: "24" }),
       presetFormField("ev_value", "EV 值", "select", { value: "0" }),
-      presetFormField("white_balance", "白平衡", "select", { value: "Auto" }),
+      presetFormField("white_balance", "白平衡", "select", { value: whiteBalanceOptions.includes("Auto") ? "Auto" : "" }),
       presetFormField("metering_mode", "测光模式", "select", { value: "Matrix" }),
       presetFormField("exposure_mode", "曝光模式", "select", { value: "Program" }),
       presetFormField("iso_range", "ISO 范围", "select"),
@@ -316,6 +319,8 @@
         for (const [k, lab] of need) {
           if (values[k] == null || String(values[k]).trim() === "") return `请填写${lab}`;
         }
+        const parameterError = V3Store.validatePresetParameters(values);
+        if (parameterError) return parameterError;
         if (String(values.gps_mode) === "fixed") {
           if (values.gps_latitude === "" || values.gps_latitude == null) return "固定坐标须填写纬度";
           if (values.gps_longitude === "" || values.gps_longitude == null) return "固定坐标须填写经度";
@@ -332,6 +337,29 @@
           presetFilter = { category: "", make: "", q: "" };
           render(root);
         }
+      },
+    });
+  }
+
+  function openEditPresetDialog(root, preset) {
+    const changeOptions = (field) => [
+      { value: "", label: `保留当前值（${preset[field] ?? "未设置"}）` },
+      ...opt(field, preset.category).filter((option) => option.value),
+    ];
+    V3UI.openFormDialog({
+      title: "编辑配套预设",
+      confirmText: "保存",
+      fields: [
+        presetFormField("name", "预设名称", "text", { value: preset.name, required: true }),
+        presetFormField("description", "描述", "textarea", { value: preset.description, rows: 2 }),
+        presetFormField("white_balance", "白平衡", "select", { options: changeOptions("white_balance") }),
+        presetFormField("iso", "ISO", "select", { options: changeOptions("iso") }),
+      ],
+      validate: (values) => !String(values.name || "").trim() ? "请填写预设名称" : V3Store.validatePresetParameters(values),
+      onSubmit: (values) => {
+        const result = V3Store.updatePreset(preset.id, values);
+        V3App.toast(result.ok ? "预设已保存" : V3UI.userError(result) || result.message, result.ok ? "ok" : "error");
+        if (result.ok) render(root);
       },
     });
   }
@@ -774,13 +802,14 @@
                       .map((p) => {
                         const on = !V3Store.isCameraPresetEnabled || V3Store.isCameraPresetEnabled(p.id);
                         return `<tr>
-                          <td>${p.name || p.camera_model}</td>
+                          <td>${V3UI.escapeHtml(p.name || p.camera_model)}</td>
                           <td>${TYPE_ZH[p.category] || p.category}</td>
                           <td>${p.camera_make}</td>
                           <td>${p.camera_model}</td>
                           <td><span class="pill ${on ? "pill-ok" : "pill-muted"}">${on ? "启用" : "停用"}</span></td>
                           <td class="ops-cell"><div class="cell-actions">
                             <button class="btn btn-sm" type="button" data-preset-view="${p.id}">查看</button>
+                            <button class="btn btn-sm" type="button" data-preset-edit="${p.id}">编辑</button>
                             <button class="btn btn-sm" type="button" data-preset-toggle="${p.id}" data-on="${on ? "0" : "1"}">${on ? "停用" : "启用"}</button>
                           </div></td>
                         </tr>`;
@@ -956,6 +985,12 @@
         const p = presetsList().find((x) => String(x.id) === el.getAttribute("data-preset-view"));
         if (!p) return;
         V3UI.openPresetFullDialog(p, "配套预设详情");
+      };
+    });
+    root.querySelectorAll("[data-preset-edit]").forEach((el) => {
+      el.onclick = () => {
+        const preset = presetsList().find((row) => String(row.id) === el.dataset.presetEdit);
+        if (preset) openEditPresetDialog(root, preset);
       };
     });
     V3UI.bindPager(root, pages, "devices", () => render(root));

@@ -11,7 +11,60 @@
   const PRESET_SELECT_FIELD_KEYS = new Set(["deviceType","brand","model","iso","shutter","aperture","focalLength","focal_length_equiv","ev_value","white_balance","metering_mode","exposure_mode","iso_range","shutter_type","lens_make","lens_model","sensor_size","sensor_type","stabilization","lens_max_aperture","flash_mode","image_format","color_space","color_depth","software","image_orientation","compression_ratio","sharpening","noise_reduction","scene_mode","color_mode","gpsMode","scene_type","makerNote"]);
   function valuesToOptions(values){return (values||[]).map(v=>({value:String(v),label:String(v)}));}
   function ensureCurrent(options,current){const cur=String(current||'').trim();if(!cur)return options;if((options||[]).some(o=>o.value===cur))return options;return [{value:cur,label:cur},...options];}
+  const ISO_MAX = 1200;
+  const ISO_RULE_MESSAGE = "ISO 须为 10 至 1200 之间以 0 结尾的整数";
+  const ISO_FORMAT_MESSAGE = "请输入规范的ISO值";
+  const dictionary = {
+    white_balance: { key: "preset.white_balance.options", note: "白平衡候选", defaults: SELECTS.white_balance.map(({ value }) => value) },
+    iso: { key: "preset.iso.options", note: "ISO 候选（整十数，最高 1200）", defaults: [...SHARED.iso.filter(isValidIso), String(ISO_MAX)] },
+  };
+  function isValidIso(value) {
+    return /^\d+$/.test(String(value).trim()) && Number(value) >= 10 && Number(value) <= ISO_MAX && Number(value) % 10 === 0;
+  }
+  function dictionaryEntries(value) {
+    return String(value ?? "").split(/[,，\n]/).map((entry) => entry.trim()).filter(Boolean);
+  }
+  function parseDictionary(field, value) {
+    const entries = dictionaryEntries(value);
+    if (!entries.length) return { ok: false, message: "请至少填写一个候选值" };
+    if (field === "iso" && !entries.every(isValidIso)) {
+      return { ok: false, message: ISO_RULE_MESSAGE };
+    }
+    if (entries.length > 100 || entries.some((entry) => entry.length > 60)) {
+      return { ok: false, message: "最多填写 100 个候选，每个候选最多 60 个字符" };
+    }
+    const values = field === "iso" ? entries.map((entry) => String(Number(entry))) : entries;
+    return { ok: true, values: [...new Set(values)] };
+  }
+  function dictionaryValues(field, savedValue) {
+    const config = dictionary[field];
+    if (!config) return [];
+    const saved = global.V3Store?.getState()?.systemDict?.find((row) => row.key === config.key);
+    const value = savedValue ?? saved?.value;
+    if (field === "iso") {
+      const valid = dictionaryEntries(value).filter(isValidIso).map((entry) => String(Number(entry)));
+      return valid.length ? [...new Set(valid)] : config.defaults.slice();
+    }
+    const parsed = parseDictionary(field, value);
+    return parsed.ok ? parsed.values : config.defaults.slice();
+  }
+  function validateIsoOverride(value) {
+    const text = String(value ?? "").trim();
+    if (!text) return "";
+    if (!/^\d+$/.test(text)) return ISO_FORMAT_MESSAGE;
+    const candidates = dictionaryValues("iso").map(Number);
+    const min = Math.min(...candidates);
+    const max = Math.max(...candidates);
+    const number = Number(text);
+    if (number < min || number > max) return `ISO 须在 ${min} 至 ${max} 之间`;
+    return number % 10 === 0 ? "" : ISO_FORMAT_MESSAGE;
+  }
   function optionsForPresetField(fieldKey,deviceType,currentValue){
+    if (Object.hasOwn(dictionary, fieldKey)) {
+      const defaults = SELECTS[fieldKey] || [];
+      const values = dictionaryValues(fieldKey).map((value) => defaults.find((option) => option.value === value) || { value, label: value });
+      return [{ value: "", label: "请选择" }, ...values];
+    }
     const keys=FIELD_ALIASES[fieldKey]||[fieldKey];
     let options=[];
     for(const key of keys){if(SELECTS[key]&&SELECTS[key].length){options=SELECTS[key].slice();break;}}
@@ -34,5 +87,5 @@
     const withEmpty=options.length&&options[0]&&options[0].value!==''?[{value:'',label:'请选择'},...options]:options;
     return ensureCurrent(withEmpty,currentValue);
   }
-  global.V3PresetFormOptions={PRESET_SELECT_FIELD_KEYS,optionsForPresetField};
+  global.V3PresetFormOptions={PRESET_SELECT_FIELD_KEYS,optionsForPresetField,ISO_RULE_MESSAGE,isValidIso,dictionary,parseDictionary,dictionaryValues,validateIsoOverride};
 })(window);
