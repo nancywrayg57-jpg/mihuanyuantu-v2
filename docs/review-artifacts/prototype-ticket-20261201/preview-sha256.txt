@@ -1,0 +1,16 @@
+开发机预览与留存快照 SHA-256 校验 2026-12-01（Asia/Shanghai）
+预览根地址 http://192.168.89.128:8765/
+校验方法 对照修复结束时的部署记录，分别计算本地快照字节和开发机 HTTP GET 返回字节的 SHA-256
+
+文件 | 部署记录 SHA-256 | 快照 | HTTP 预览
+prototype/v3/js/store-admin.js | 43748271c20a43d8952c989fcc5c749306a7490e91fa213c9a16e9055dda59ee | MATCH | MATCH
+prototype/v3/js/store-tickets.js | 54ccc8877ef3ead36da4c718e474387901cc7d0ded28799ddbce2c63e171eb0d | MATCH | MATCH
+prototype/v3/js/ticket-ui.js | 1b186b0ce143446c33308939c7f405a8e6c1b1d89b08eedaff3904747ea56221 | MATCH | MATCH
+prototype/v3/js/ui-helpers.js | cced756a2e06eabe104c1a3d5887e288f1f78bd41b30b475b8951cc0c8de6dbf | MATCH | MATCH
+prototype/v3/js/views/admin-appeals.js | 143bc62a1d9753606591773a61ffd8eeacbdc008064e5a90a732763cefc5468d | MATCH | MATCH
+prototype/v3/js/views/my-tickets.js | 053e9708467176073683d30c68d2fb627cb59f4bc45dc31ee887de94f0beea12 | MATCH | MATCH
+prototype/v3/index.html | 49980c2c12fcc0f0f2abfb7a57e1a3aac033b36bac4edd8c6836113f6f833a95 | MATCH | MATCH
+prototype/v3/tests/ticket-workflow.test.cjs | ae8245440934bdca0aa04970eef434295150adc1560b93dadb365a9e997940e9 | MATCH | MATCH
+
+开发机原始日志 remote-regression.txt SHA-256 f00d1e869cdc1a4a0a39a6df614c1fae5255da97e047af0a1bbfabd2b1d72690
+归档副本与留存原始日志字节一致。

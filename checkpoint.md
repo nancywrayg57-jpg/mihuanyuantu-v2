@@ -1,33 +1,19 @@
-# 蜜獾原图 V3 · 检查点
+# 蜜獾原图 V3.8 · 可核实状态
 
-> 职责：**可核实状态**。约束见 `anchor.md`；阶段与 Todo 见 V3 路线图 / MVP 规划；协作见 `AGENTS.md`。
+| 事项 | 当前状态 |
+|---|---|
+| 产品合同 | [V3.8 PRD](docs/v3_prd_v1_0.md) 已同步 2026-12-05 [第二轮实施裁决](docs/蜜獾原图-v3-待裁决清单-v1.0.md#2026-12-05-第二轮实施裁决)。前后端沿用 [aojuai-main](aojuai-main/README.md)。管理员确认无旧版客户，本期无需迁移历史积分账务 |
+| 界面基线 | [V3.8 单文件原型](prototype/v3_rawpics_honeybadgersoft_com.html) 保留原样，SHA-256 已复核。三角色、成功图重处理和工单确认已有离线证据。正式实现按 PRD 处理[原型差异](docs/v3/基线对照.md#原型与正式实现) |
+| 实施规划 | [M0–M6 路线图](docs/蜜獾原图-v3-开发路线图-v1.0.md)、[详细开发规划](docs/蜜獾原图-v3-MVP详细开发规划-v1.0.md) 和 [29 项任务](docs/蜜獾原图V3-任务清单-v1.0.csv) 已同步。规划校验见 [台账](agent-worklog.md) |
+| 任务与验收 | 29 项均为 `TODO`，M0 尚未派单。目标环境仍待验证底座兼容、各阶段真实服务和 M2/M6 验收，Owner 签收待运行证据。M3 恢复期限和 M2/M6 测试负载按计划预先确认 |
+| 协作 | Cursor 拆单及独立审查。少量局部开发交接 Codex 发 PR，由管理员以 Owner 账号确认合并。文件白名单与账号边界见 [AGENTS.md](AGENTS.md) |
+| 开发环境 | 等待新服务器到位并由管理员确认后开工。地址、规格、接入方式和启动待确认。M6 继续按 [PRD](docs/v3_prd_v1_0.md#5-服务器安全与-8gb-内存稳定运行保护) 验收 8GB 共机 |
+| 安全红线 | `RP-001` 原型期禁真付。 `RP-002` 禁止国内去标识、虚假实拍对抗及规避平台审查 |
 
-## §0 最小集
+新开发服务器确认并批准启动后，Cursor 从 M0 规划中派发首单，在 `C-pre_SCHEDULING_PLAN.md` 写明任务 ID、允许文件范围、验收条件和写入归属。
 
-| 字段 | 当前值 |
-| --- | --- |
-| updated | 2026-12-01 |
-| 产品世代 | **V3** |
-| origin/main | `8b66314`（#114/#115 已合入） |
-| 工作区分支 | `cursor/v3-frontend-test-baseline-9973`（Issue **#116** / PR **#117**） |
-| 工单 | #116 方案 A 已落地；Owner 第2轮 **RepairRound 2/3**（仅过程时间纠错） |
-| 文档基线 | `docs/v3_prd_v1_0.md` **v1.1**；ND 清单 **v1.2** |
-| 原型状态 | `prototype/v3/` 可运行参考（价目已采纳为合同） |
-| 实现开工 | **否**（正式业务代码改动前须先暂停并报告管理员） |
-| production_billing | false（`RP-001`） |
-| ND 状态 | **ND-001～008 + ADR-WHITEBG 全部 RESOLVED** |
-| 节点门禁 | **资源阻塞**：采购/主备/切流/72h/节点审计延后至 **MVP 退出前** |
-| 下一步 | 完成本轮时间纠错并交 Owner；通过前不派下一业务 Issue |
+## 历史记录
 
-## §1 证据指针
-
-| 项 | 路径 |
-| --- | --- |
-| PRD | `docs/v3_prd_v1_0.md` |
-| ND | `docs/蜜獾原图-v3-待裁决清单-v1.0.md` |
-| 台账 | `agent-worklog.md` |
-| #116 Plan A | `docs/review-artifacts/issue-116/plan-a-implementation-report.md` |
-
-## §2 尚未发生
-
-- 无 V3 业务实现 PR 合入；无 M0/M1 端测包；无 `v3.*` Tag；MVP-0.3 物料/环境门未全验收
+- 旧开发机登记为 `hbs@192.168.89.128`（SSH 22），工作区 `/home/hbs/hbs-projects/mihuanyuantu-v2`，当时登记规格 8 核 / 16 GiB / 50 GiB。另有附件记载的[早期开发期共机方案](docs/v3/input/v3_prd.md)。这些记录用于追溯历史端测。
+- V3.8 单文件迁入时的 Git 基线为 `e5deec9`，包含旧阶段的 #117、#118、#119。旧 #116 / #117 的证据见 [Plan A 实施报告](docs/review-artifacts/issue-116/plan-a-implementation-report.md) 与 [台账](agent-worklog.md)。
+- 旧 M0–M4、R1–R4、ND-001～ND-008 及旧主机和物料记录见[历史归档](docs/archive/README.md#旧-v3-产品合同与规划)。这些编号保留当时的含义。

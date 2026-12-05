@@ -1,0 +1,162 @@
+TAP version 13
+# Subtest: the selected recipe ID, not the first recipe on the platform, controls output and report
+ok 1 - the selected recipe ID, not the first recipe on the platform, controls output and report
+  ---
+  duration_ms: 28.114493
+  type: 'test'
+  ...
+# Subtest: 2000 and 1200 targets produce different simulated output sizes without changing sample EXIF
+ok 2 - 2000 and 1200 targets produce different simulated output sizes without changing sample EXIF
+  ---
+  duration_ms: 12.364079
+  type: 'test'
+  ...
+# Subtest: editing or deleting the platform rule after submission cannot rewrite its batch contract
+ok 3 - editing or deleting the platform rule after submission cannot rewrite its batch contract
+  ---
+  duration_ms: 6.777465
+  type: 'test'
+  ...
+# Subtest: unmeasured real file size is pending, never a fabricated successful measurement
+ok 4 - unmeasured real file size is pending, never a fabricated successful measurement
+  ---
+  duration_ms: 7.37667
+  type: 'test'
+  ...
+# Subtest: output-size, EXIF-size and measured file-size mismatches fail verification
+ok 5 - output-size, EXIF-size and measured file-size mismatches fail verification
+  ---
+  duration_ms: 6.428651
+  type: 'test'
+  ...
+# Subtest: invalid target dimensions are rejected before any credits are frozen
+ok 6 - invalid target dimensions are rejected before any credits are frozen
+  ---
+  duration_ms: 9.859371
+  type: 'test'
+  ...
+# Subtest: historical successes without an output record cannot inherit a current recipe or a green size check
+ok 7 - historical successes without an output record cannot inherit a current recipe or a green size check
+  ---
+  duration_ms: 4.432217
+  type: 'test'
+  ...
+# Subtest: queued legacy tasks without a frozen contract fail safely instead of consuming credits
+ok 8 - queued legacy tasks without a frozen contract fail safely instead of consuming credits
+  ---
+  duration_ms: 3.943256
+  type: 'test'
+  ...
+# Subtest: the real detail-view entry upgrades a cached legacy green report before rendering
+ok 9 - the real detail-view entry upgrades a cached legacy green report before rendering
+  ---
+  duration_ms: 9.824189
+  type: 'test'
+  ...
+# Subtest: cached reports repair stale sidebar lamps without replacing the report
+ok 10 - cached reports repair stale sidebar lamps without replacing the report
+  ---
+  duration_ms: 6.049319
+  type: 'test'
+  ...
+# Subtest: all five ticket types can be submitted and merchant reads only own account within own tenant
+ok 11 - all five ticket types can be submitted and merchant reads only own account within own tenant
+  ---
+  duration_ms: 15.018836
+  type: 'test'
+  ...
+# Subtest: all five types support meaningful reply and resolved result visible to submitter
+ok 12 - all five types support meaningful reply and resolved result visible to submitter
+  ---
+  duration_ms: 18.133282
+  type: 'test'
+  ...
+# Subtest: forged merchant, missing 2FA, wrong role and wrong tenant reject writes without effects
+ok 13 - forged merchant, missing 2FA, wrong role and wrong tenant reject writes without effects
+  ---
+  duration_ms: 2.92212
+  type: 'test'
+  ...
+# Subtest: order support handles financial tickets while tech support handles image/account tickets
+ok 14 - order support handles financial tickets while tech support handles image/account tickets
+  ---
+  duration_ms: 3.280925
+  type: 'test'
+  ...
+# Subtest: unfreeze updates exactly the selected tenant object without touching any other tenant or order
+ok 15 - unfreeze updates exactly the selected tenant object without touching any other tenant or order
+  ---
+  duration_ms: 3.839561
+  type: 'test'
+  ...
+# Subtest: financial unfreeze affects only one matching disputed order, never global subscription state
+ok 16 - financial unfreeze affects only one matching disputed order, never global subscription state
+  ---
+  duration_ms: 4.864713
+  type: 'test'
+  ...
+# Subtest: image unlocking requires a locked object in this ticket tenant
+ok 17 - image unlocking requires a locked object in this ticket tenant
+  ---
+  duration_ms: 2.993881
+  type: 'test'
+  ...
+# Subtest: credit correction uses exact integers, appends scoped ledger, preserves historical consumption and frozen credits
+ok 18 - credit correction uses exact integers, appends scoped ledger, preserves historical consumption and frozen credits
+  ---
+  duration_ms: 3.398667
+  type: 'test'
+  ...
+# Subtest: other tenant adjustment cannot affect the built-in merchant global demo balance
+ok 19 - other tenant adjustment cannot affect the built-in merchant global demo balance
+  ---
+  duration_ms: 3.381772
+  type: 'test'
+  ...
+# Subtest: fractional, zero, unsafe, unknown balance and overdraft requests fail without a financial write
+ok 20 - fractional, zero, unsafe, unknown balance and overdraft requests fail without a financial write
+  ---
+  duration_ms: 13.551366
+  type: 'test'
+  ...
+# Subtest: empty replies, stale versions, rejected or legacy closed tickets cannot be processed again
+ok 21 - empty replies, stale versions, rejected or legacy closed tickets cannot be processed again
+  ---
+  duration_ms: 3.467631
+  type: 'test'
+  ...
+# Subtest: ambiguous legacy tenant mapping fails closed; valid legacy ticket keeps its status and upgrades metadata
+ok 22 - ambiguous legacy tenant mapping fails closed; valid legacy ticket keeps its status and upgrades metadata
+  ---
+  duration_ms: 2.050316
+  type: 'test'
+  ...
+# Subtest: storage failures roll back ticket creation and all financial effects
+ok 23 - storage failures roll back ticket creation and all financial effects
+  ---
+  duration_ms: 3.297505
+  type: 'test'
+  ...
+# Subtest: screenshots persist as data instead of expiring object URLs and arbitrary links are rejected
+ok 24 - screenshots persist as data instead of expiring object URLs and arbitrary links are rejected
+  ---
+  duration_ms: 3.890999
+  type: 'test'
+  ...
+# Subtest: detail renderer escapes ticket content and excludes dangerous or legacy screenshot URLs
+ok 25 - detail renderer escapes ticket content and excludes dangerous or legacy screenshot URLs
+  ---
+  duration_ms: 3.917949
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 503.488907
+FINAL_SCOPE_SYNTAX_DIFF_PASS
+warning: in the working copy of 'prototype/v3/js/views/admin-appeals.js', CRLF will be replaced by LF the next time Git touches it

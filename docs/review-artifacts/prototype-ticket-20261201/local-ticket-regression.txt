@@ -1,0 +1,28 @@
+本地复跑 2026-12-01（Asia/Shanghai）
+环境 Windows，Node v24.18.0
+命令 node --test <归档复核快照>/prototype/v3/tests/ticket-workflow.test.cjs
+退出码 0
+
+✔ all five ticket types can be submitted and merchant reads only own account within own tenant (12.5568ms)
+✔ all five types support meaningful reply and resolved result visible to submitter (12.0826ms)
+✔ forged merchant, missing 2FA, wrong role and wrong tenant reject writes without effects (1.5552ms)
+✔ order support handles financial tickets while tech support handles image/account tickets (1.9845ms)
+✔ unfreeze updates exactly the selected tenant object without touching any other tenant or order (1.9949ms)
+✔ financial unfreeze affects only one matching disputed order, never global subscription state (1.7045ms)
+✔ image unlocking requires a locked object in this ticket tenant (1.7553ms)
+✔ credit correction uses exact integers, appends scoped ledger, preserves historical consumption and frozen credits (2.2436ms)
+✔ other tenant adjustment cannot affect the built-in merchant global demo balance (1.788ms)
+✔ fractional, zero, unsafe, unknown balance and overdraft requests fail without a financial write (9.5084ms)
+✔ empty replies, stale versions, rejected or legacy closed tickets cannot be processed again (1.9852ms)
+✔ ambiguous legacy tenant mapping fails closed; valid legacy ticket keeps its status and upgrades metadata (1.593ms)
+✔ storage failures roll back ticket creation and all financial effects (2.2423ms)
+✔ screenshots persist as data instead of expiring object URLs and arbitrary links are rejected (2.805ms)
+✔ detail renderer escapes ticket content and excludes dangerous or legacy screenshot URLs (3.5259ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 276.5302
